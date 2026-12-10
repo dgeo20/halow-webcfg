@@ -1,0 +1,11 @@
+lwIP 2.1.x as shipped in Taixin's hgSDK (taken from RNode_Halow_Firmware, BSD licence,
+see the copyright headers of each file). Only the files needed by the web
+configurator are kept. Local changes:
+  - src/core/ipv4/dhcp.c : Taixin "sysevt" hooks removed (absent from the WNB SDK)
+  - include/lwip/arch.h  : LWIP_RAND() only defined when not set in lwipopts.h
+                           (Taixin's default returns sys_now(): predictable IDs)
+  - include/lwip/arch.h  : ssize_t taken from <unistd.h> (the WNB SDK, unlike
+                           RNode's, does not typedef it in osal/csky/typesdef.h)
+  - src/core/ipv4/dhcp.c : LWIP_DHCP_PROVIDE_DNS_SERVERS may be set in lwipopts.h
+                           with LWIP_DNS=0 (dns_setserver() comes from webcfg_diag.c)
+  - src/core/raw.c       : added unchanged (ping / traceroute)
