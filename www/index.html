@@ -1,0 +1,628 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HaLow Bridge</title>
+<style>
+:root{--bg:#0e151d;--side:#0a1017;--card:#141e29;--in:#0f1821;--ln:#223142;--ln2:#2e4257;--fg:#dbe6f1;--mut:#7f93a8;--ac:#2f8cff;--sel:#16283d;--ok:#27c38a;--wa:#f0a430;--er:#ef5b5b;--vi:#a78bfa;color-scheme:dark}
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;font:13px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--fg);display:grid;grid-template-columns:190px minmax(0,1fr)}
+a{color:var(--ac)}
+aside{background:var(--side);border-right:1px solid var(--ln);padding:14px 10px;position:sticky;top:0;height:100vh;overflow:auto}
+.logo{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px;padding:2px 8px 18px;letter-spacing:.3px}
+.logo svg{color:var(--ac)}
+nav a{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:6px;color:var(--mut);text-decoration:none;cursor:pointer;margin-bottom:2px;white-space:nowrap}
+nav a:hover{color:var(--fg);background:#111c27}
+nav a.on{background:var(--sel);color:#fff;box-shadow:inset 2px 0 0 var(--ac)}
+nav svg,.logo svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none;pointer-events:none}
+.top{display:flex;align-items:center;gap:12px;padding:10px 18px;border-bottom:1px solid var(--ln);background:var(--side);position:sticky;top:0;z-index:3;flex-wrap:wrap}
+.top b{font-size:14px;font-weight:600}
+.pill{display:inline-flex;align-items:center;gap:6px;color:var(--mut)}.pill:before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.pill.on{color:var(--ok)}.pill.off{color:var(--er)}
+.sp{flex:1}
+.lang{display:flex;background:var(--card);border:1px solid var(--ln);border-radius:6px;padding:2px}
+.lang span{padding:2px 10px;border-radius:4px;cursor:pointer;color:var(--mut);font-size:12px}.lang span.on{background:var(--ac);color:#fff}
+main{padding:16px 18px;max-width:1180px}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:8px;padding:14px 16px;margin-bottom:12px}
+.card h2,.lb{margin:0 0 12px;font-size:11px;font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.7px}
+.kpi{display:grid;grid-template-columns:150px repeat(3,minmax(0,1fr));gap:12px;margin-bottom:12px}
+.kpi .card{margin:0}.kpi .v{font-size:24px;font-weight:600;font-family:ui-monospace,Consolas,monospace;margin-top:-4px}.kpi .v small{font-size:12px;color:var(--mut);font-weight:400}
+.kpi .s{color:var(--mut);margin-top:4px}
+.ring{display:flex;flex-direction:column;align-items:center;justify-content:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px 18px}
+.kv{display:flex;flex-direction:column;min-width:0}.kv span{color:var(--mut);font-size:11px}.kv b{font-weight:500;word-break:break-word}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}.two>.card{margin-bottom:12px}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--ln)}
+th{color:var(--mut);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.6px}tr:last-child td{border-bottom:0}
+label{display:block;margin:0 0 12px}label>span{display:block;color:var(--mut);font-size:12px;margin-bottom:4px}
+input,select{width:100%;padding:7px 10px;border:1px solid var(--ln);border-radius:6px;background:var(--in);color:var(--fg);font:inherit}
+input:focus,select:focus{outline:0;border-color:var(--ac)}input:disabled{opacity:.6}
+input[type=checkbox]{width:16px;height:16px;margin:0 8px 0 0;accent-color:var(--ac)}.chk{display:flex;align-items:center;margin:4px 0 10px}
+.row{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:0 16px}
+button{padding:7px 14px;border:1px solid var(--ln2);border-radius:6px;background:#1a2735;color:var(--fg);font:inherit;cursor:pointer}
+button:hover{border-color:var(--ac)}button.pri{background:var(--ac);border-color:var(--ac);color:#fff}button.dan{color:var(--er);border-color:#5a2b31;background:transparent}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.hint{color:var(--mut);font-size:12px;margin:-4px 0 10px}.warn{color:var(--wa)}.err{color:var(--er)}.okc{color:var(--ok)}
+.bar{height:6px;border-radius:3px;background:var(--ln);overflow:hidden;width:80px;display:inline-block;vertical-align:middle;margin-left:8px}.bar i{display:block;height:100%}
+.sb{display:inline-flex;gap:2px;align-items:flex-end;height:12px;margin-left:8px;vertical-align:middle}.sb i{width:3px;background:var(--ln);border-radius:1px}
+.mono{font-family:ui-monospace,Consolas,monospace}.hid{display:none!important}
+.banner{padding:10px 14px;border-radius:6px;margin-bottom:12px;border:1px solid #6b4a12;background:#2a1f0d;color:var(--wa)}
+.gr{width:100%;height:120px;display:block}.gr text{fill:var(--mut);font-size:10px}.gr .ax{stroke:var(--ln)}
+.lg{display:flex;gap:14px;font-size:12px;color:var(--mut);margin:0 0 6px;flex-wrap:wrap}.lg i{display:inline-block;width:10px;height:3px;margin-right:5px;vertical-align:middle}
+td button{padding:3px 9px;font-size:12px}
+.term{background:#070c11;border:1px solid var(--ln);border-radius:6px;padding:10px 12px;font:12px/1.6 ui-monospace,Consolas,monospace;min-height:120px;max-height:360px;overflow:auto;white-space:pre-wrap;color:#b9c8d6}
+#toast{position:fixed;right:16px;bottom:16px;padding:10px 14px;border-radius:6px;background:var(--card);border:1px solid var(--ln2);color:var(--fg);display:none;max-width:420px;z-index:9}
+#toast.err{border-color:var(--er);color:var(--er)}
+#al{position:fixed;inset:0;background:var(--bg);z-index:8;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px;text-align:center}
+#al .big{font-size:min(30vw,190px);font-weight:700;line-height:1;font-family:ui-monospace,Consolas,monospace}
+#al .sub{font-size:20px;color:var(--mut)}#al .bar{width:min(90vw,700px);height:22px;margin:0}#al select{max-width:320px}
+#ov{position:fixed;inset:0;background:rgba(5,9,13,.8);display:none;align-items:center;justify-content:center;z-index:10;font-size:16px;text-align:center;padding:20px}
+@media(max-width:820px){body{grid-template-columns:1fr}aside{position:static;height:auto;display:flex;align-items:center;padding:6px;overflow-x:auto}
+.logo{padding:0 10px 0 4px}.logo span{display:none}nav{display:flex}nav a{margin:0 2px}.kpi{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}.top{position:static}}
+</style>
+</head>
+<body>
+<aside><div class="logo"><svg viewBox="0 0 24 24"><path d="M12 12h.01M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"/></svg><span>HaLow Bridge</span></div><nav id="nav"></nav></aside>
+<div>
+<div class="top"><b id="hname">—</b><span class="pill" id="hst">…</span><span class="mono hint" style="margin:0" id="hsub"></span><span class="sp"></span><span class="hint" style="margin:0" id="hup"></span>
+<div class="lang"><span data-l="fr">FR</span><span data-l="en">EN</span></div></div>
+<main>
+<div id="pwban" class="banner hid">Le mot de passe par défaut (admin) est encore actif : changez-le dans <a href="#" onclick="tab('sy');return false">Système</a>.</div>
+
+<section id="t-st">
+<div class="kpi">
+<div class="card ring"><svg width="96" height="96" viewBox="0 0 96 96"><circle cx="48" cy="48" r="38" fill="none" stroke="#223142" stroke-width="8"/><circle id="k-arc" cx="48" cy="48" r="38" fill="none" stroke="#27c38a" stroke-width="8" stroke-linecap="round" stroke-dasharray="0 239" transform="rotate(-90 48 48)"/><text id="k-rssi" x="48" y="50" text-anchor="middle" fill="#dbe6f1" font-size="20" font-weight="600" font-family="ui-monospace,Consolas,monospace">—</text><text x="48" y="66" text-anchor="middle" fill="#7f93a8" font-size="11">dBm</text></svg></div>
+<div class="card"><div class="lb">Stations</div><div class="v" id="k-sta">—</div><div class="s" id="k-evm"></div></div>
+<div class="card"><div class="lb">Trafic radio</div><div class="v" id="k-tp">—</div><svg id="k-spark" width="100%" height="24" viewBox="0 0 120 24" preserveAspectRatio="none"></svg></div>
+<div class="card"><div class="lb">Système</div><div class="v" id="k-temp">—</div><div class="s" id="k-mem"></div></div>
+</div>
+<div class="card"><h2>Topologie</h2><svg id="topo" viewBox="0 0 640 130" width="100%" style="max-height:190px"></svg></div>
+<div class="card"><h2><span id="st-title">Stations associées</span> <span id="st-cnt"></span></h2>
+<table><thead><tr><th>Nom</th><th>MAC</th><th>Signal</th><th>EVM</th><th>IP</th><th>Dernier paquet</th><th></th></tr></thead><tbody id="st-sta"></tbody></table></div>
+<div class="card"><h2>Historique de la liaison (15 min)</h2>
+<div class="lg"><span><i style="background:var(--ac)"></i>Signal (dBm)</span><span><i style="background:var(--wa)"></i>EVM (dB)</span></div>
+<svg class="gr" id="g1" viewBox="0 0 600 120" preserveAspectRatio="none"></svg>
+<div class="lg" style="margin-top:10px"><span><i style="background:var(--ok)"></i>Trames émises /s</span><span><i style="background:var(--vi)"></i>Trames reçues /s</span><span id="g-temp"></span></div>
+<svg class="gr" id="g2" viewBox="0 0 600 120" preserveAspectRatio="none"></svg></div>
+<div class="two">
+<div class="card"><h2>Liaison radio</h2><div class="grid" id="st-radio"></div></div>
+<div class="card"><h2>Pont</h2><div class="grid" id="st-node"></div></div>
+</div>
+<div class="two">
+<div class="card"><h2>Trafic</h2><div class="grid" id="st-stats"></div></div>
+<div class="card hid" id="st-memc"><h2>Mémoire (RAM)</h2><div class="grid" id="st-mem"></div>
+<p class="hint" style="margin:10px 0 0">Le « pic » est l'occupation maximale depuis le démarrage. Si la file de paquets approche 100 %, des paquets risquent d'être perdus sous forte charge.</p></div>
+</div>
+</section>
+
+<section id="t-wl" class="hid">
+<div class="card"><h2>Mode</h2>
+<div class="row">
+<label><span>Rôle</span><select id="role"><option value="1">Point d'accès (maître)</option><option value="0">Station (client)</option><option value="3">Répéteur</option><option value="2">Membre de groupe (multicast)</option></select></label>
+<label><span>Code pays / région</span><input id="country" maxlength="3" placeholder="EU"></label>
+</div>
+<div class="chk"><input type="checkbox" id="role_lock"><span>Forcer ce rôle (ignorer le bouton / la broche de rôle du boîtier)</span></div>
+<p class="hint">Sans cette case, certains boîtiers imposent le rôle au démarrage selon un interrupteur ou une broche matérielle.</p>
+</div>
+<div class="card"><h2>Réseau sans fil</h2>
+<div class="row">
+<label><span>SSID</span><input id="ssid" maxlength="32"></label>
+<label><span>Stations max. (fixé à la compilation)</span><input id="max_sta" disabled></label>
+</div>
+<div class="chk"><input type="checkbox" id="ap_hide"><span>Masquer le SSID</span></div>
+<div class="chk"><input type="checkbox" id="isolation"><span>Isolation des clients (les stations ne se voient pas entre elles)</span></div>
+<div class="chk"><input type="checkbox" id="roaming"><span>Itinérance (roaming) entre points d'accès</span></div>
+</div>
+<div class="card"><h2>Sécurité</h2>
+<div class="chk"><input type="checkbox" id="encrypt"><span>Chiffrement WPA-PSK (Taixin)</span></div>
+<label><span>Clé (64 caractères hexadécimaux, identique sur tous les nœuds)</span><input id="key" class="mono" maxlength="64" autocomplete="off" spellcheck="false"></label>
+<div class="btns"><button onclick="showKey('key')">Afficher / masquer</button><button onclick="genKey('key')">Générer depuis une phrase…</button><button onclick="randKey('key')">Clé aléatoire</button></div>
+<p class="hint" style="margin-top:10px">Pour un pont d'origine non modifié : <span class="mono">AT+KEYMGMT=WPA-PSK</span> puis <span class="mono">AT+PSK=&lt;clé&gt;</span></p>
+</div>
+<div class="card" id="rep-card"><h2>Répéteur : point d'accès amont</h2>
+<div class="row"><label><span>SSID amont</span><input id="r_ssid" maxlength="32"></label></div>
+<div class="chk"><input type="checkbox" id="r_encrypt"><span>Amont chiffré</span></div>
+<label><span>Clé amont (64 hex)</span><input id="r_key" class="mono" maxlength="64" autocomplete="off" spellcheck="false"></label>
+<div class="btns"><button onclick="showKey('r_key')">Afficher / masquer</button><button onclick="genKey('r_key')">Générer depuis une phrase…</button></div>
+</div>
+<div class="card"><h2>Appairage</h2>
+<p class="hint">Équivalent du bouton « Pair » : lancez l'appairage sur le maître puis sur la station, dans les 2 minutes.</p>
+<div class="btns"><button onclick="pair(true)">Démarrer l'appairage</button><button onclick="pair(false)">Arrêter</button></div>
+<div class="chk" style="margin-top:12px"><input type="checkbox" id="only_paired"><span>N'accepter que les stations appairées (liste blanche)</span></div>
+<table style="margin-top:6px"><thead><tr><th>Stations appairées</th><th></th></tr></thead><tbody id="paired"></tbody></table>
+</div>
+<div class="btns"><button class="pri" onclick="saveRadio()">Enregistrer et redémarrer</button></div>
+</section>
+
+<section id="t-rf" class="hid">
+<div class="card"><h2>Fréquences</h2>
+<div class="row">
+<label><span>Mode</span><select id="fmode"><option value="list">Liste de canaux</option><option value="range">Plage continue</option></select></label>
+<label><span>Largeur de canal</span><select id="bss_bw"><option value="1">1 MHz</option><option value="2">2 MHz</option><option value="4">4 MHz</option><option value="8">8 MHz</option></select></label>
+<label><span>Canal primaire (index 1 MHz)</span><input id="pri_chan" type="number" min="0" max="7"></label>
+</div>
+<div id="f-list"><label><span>Fréquences centrales en MHz, séparées par des virgules (16 max.)</span><input id="chan_list" placeholder="866.0, 867.0"></label></div>
+<div id="f-range" class="row hid">
+<label><span>Début (MHz)</span><input id="freq_start" type="number" step="0.1"></label>
+<label><span>Fin (MHz)</span><input id="freq_end" type="number" step="0.1"></label>
+</div>
+<div class="chk"><input type="checkbox" id="acs"><span>Sélection automatique du canal (ACS) au démarrage</span></div>
+<p id="fwarn" class="hint warn"></p>
+</div>
+<div class="card"><h2>Émission</h2>
+<div class="row">
+<label><span>Puissance (dBm)</span><input id="tx_power" type="number" min="1" max="20"></label>
+<label><span>MCS</span><select id="tx_mcs"><option value="255">Automatique</option><option value="0">MCS0 (portée max.)</option><option value="1">MCS1</option><option value="2">MCS2</option><option value="3">MCS3</option><option value="4">MCS4</option><option value="5">MCS5</option><option value="6">MCS6</option><option value="7">MCS7 (débit max.)</option><option value="10">MCS10 (1 MHz, très longue portée)</option></select></label>
+</div>
+<div class="chk"><input type="checkbox" id="super_pwr"><span>Mode « super power »</span></div>
+<p id="pwarn" class="hint warn"></p>
+</div>
+<div class="card"><h2>Multicast (IPTV, flux vidéo)</h2>
+<div class="row">
+<label><span>MCS multicast</span><select id="mcast_mcs"><option value="255">Par défaut</option><option value="0">MCS0</option><option value="1">MCS1</option><option value="2">MCS2</option><option value="3">MCS3</option><option value="4">MCS4</option><option value="5">MCS5</option><option value="6">MCS6</option><option value="7">MCS7</option><option value="10">MCS10</option></select></label>
+<label><span>Largeur multicast</span><select id="mcast_bw"><option value="0">Celle du réseau</option><option value="1">1 MHz</option><option value="2">2 MHz</option><option value="4">4 MHz</option><option value="8">8 MHz</option></select></label>
+<label><span>Copies supplémentaires de chaque trame</span><input id="mcast_dup" type="number" min="0" max="7"></label>
+</div>
+<div class="chk"><input type="checkbox" id="mcast_clearch"><span>Attendre un canal libre avant d'émettre</span></div>
+<div class="chk"><input type="checkbox" id="mcast_to_ucast"><span>Convertir en unicast quand une seule station est associée (plus fiable)</span></div>
+<p class="hint">Le multicast n'est pas acquitté : un MCS bas et une ou deux copies améliorent la réception des flux TV, au prix du débit.</p>
+</div>
+<div class="card"><h2>Avancé</h2>
+<div class="row">
+<label><span>Intervalle beacon (TU)</span><input id="beacon_int" type="number" min="20" max="10000"></label>
+<label><span>Période DTIM</span><input id="dtim" type="number" min="1" max="255"></label>
+<label><span>Heartbeat (ms)</span><input id="heartbeat_int" type="number" min="100" max="60000"></label>
+<label><span>Inactivité max. d'une station (s)</span><input id="bss_max_idle" type="number" min="10" max="3600"></label>
+</div>
+<div class="row">
+<label><span>Délai ACK supplémentaire (µs)</span><input id="ack_tmo" type="number" min="0" max="1000"></label>
+<label><span>Distance de la liaison (km)</span><input id="ack_km" type="number" min="0" max="100" step="0.1" placeholder="5"></label>
+</div>
+<div class="btns" style="margin-top:0"><button onclick="ackCalc()">Calculer depuis la distance</button></div>
+<p class="hint" style="margin-top:10px">Sur une longue liaison, l'accusé de réception (ACK) revient tard (environ 6,7 µs aller-retour par km) : sans marge, l'émetteur retransmet inutilement et le débit s'effondre. Mettez la même valeur aux deux extrémités (configuration de groupe possible). 0 pour une liaison courte. Équivalent de AT+ACKTMO.</p>
+</div>
+<div class="btns"><button class="pri" onclick="saveRadio()">Enregistrer et redémarrer</button></div>
+</section>
+
+<section id="t-nw" class="hid">
+<div class="card"><h2>Interface d'administration</h2>
+<p class="hint">Adresse IP propre à ce nœud, utilisée uniquement pour cette page. Le trafic du pont n'est pas modifié.</p>
+<div class="row">
+<label><span>Nom du nœud (nom DHCP)</span><input id="name" maxlength="23"></label>
+<label><span>Adressage</span><select id="ip_mode"><option value="dhcp">DHCP</option><option value="static">Statique</option></select></label>
+</div>
+<div class="row" id="ipst">
+<label><span>Adresse IP</span><input id="ip"></label>
+<label><span>Masque</span><input id="mask"></label>
+<label><span>Passerelle</span><input id="gw"></label>
+</div>
+<div class="row"><label><span>Serveur DNS (0.0.0.0 = automatique)</span><input id="dns" placeholder="0.0.0.0"></label></div>
+<p class="hint">En automatique, le DNS fourni par le DHCP est utilisé, sinon la passerelle. Il ne sert qu'aux outils ping et traceroute.</p>
+</div>
+<div class="card"><h2>Adresse de secours</h2>
+<p class="hint">Utilisée si aucun serveur DHCP ne répond dans les 20 s suivant le démarrage.</p>
+<div class="row"><label><span>IP de secours</span><input id="fb_ip"></label><label><span>Masque</span><input id="fb_mask"></label></div>
+</div>
+<div class="btns"><button class="pri" onclick="saveNet()">Appliquer</button></div>
+</section>
+
+<section id="t-nd" class="hid">
+<div class="card"><h2>Nœuds HaLow du réseau</h2>
+<p class="hint">Tous les ponts équipés de cette interface, découverts à travers le réseau ponté (câble et radio). Cliquez sur une adresse pour ouvrir leur page.</p>
+<table><thead><tr><th></th><th>Nom</th><th>IP</th><th>MAC</th><th>Rôle</th><th>Fréq.</th><th>Stations</th><th>Vu il y a</th></tr></thead><tbody id="nd"></tbody></table>
+<div class="btns" style="margin-top:12px"><button onclick="refreshNodes()">Actualiser</button></div>
+</div>
+<div class="card"><h2>Configuration de groupe</h2>
+<p class="hint">Applique les mêmes SSID, clé et fréquences aux nœuds cochés ci-dessus (même mot de passe administrateur requis), puis à ce nœud si vous le cochez. Chaque nœud redémarre. Les rôles ne sont pas modifiés.</p>
+<div class="row">
+<label><span>SSID</span><input id="gr_ssid" maxlength="32"></label>
+<label><span>Clé (64 hex)</span><input id="gr_key" class="mono" maxlength="64" spellcheck="false"></label>
+<label><span>Fréquences (MHz)</span><input id="gr_chan" placeholder="866.0"></label>
+<label><span>Largeur</span><select id="gr_bw"><option value="1">1 MHz</option><option value="2" selected>2 MHz</option><option value="4">4 MHz</option><option value="8">8 MHz</option></select></label>
+<label><span>Puissance (dBm)</span><input id="gr_pwr" type="number" min="1" max="20" value="14"></label>
+<label><span>Délai ACK supplémentaire (µs)</span><input id="gr_ack" type="number" min="0" max="1000" value="0"></label>
+</div>
+<div class="chk"><input type="checkbox" id="gr_self" checked><span>Appliquer aussi à ce nœud (en dernier)</span></div>
+<div class="btns"><button onclick="grCopy()">Reprendre les réglages de ce nœud</button><button onclick="genKey('gr_key')">Clé depuis une phrase…</button><button class="pri" onclick="grPush()">Appliquer au groupe</button></div>
+<table style="margin-top:10px"><tbody id="gr_res"></tbody></table>
+</div>
+</section>
+
+<section id="t-to" class="hid">
+<div class="two">
+<div class="card"><h2>Aide au pointage d'antenne</h2>
+<p class="hint">Affichage plein écran du signal, rafraîchi toutes les 0,5 s, avec le meilleur relevé et un bip dont la cadence suit le signal.</p>
+<div class="btns"><button class="pri" onclick="alOpen()">Ouvrir le mode pointage</button></div>
+</div>
+<div class="card"><h2>Ping / traceroute</h2>
+<div class="row" style="grid-template-columns:minmax(0,2fr) repeat(2,minmax(0,1fr))">
+<label><span>Adresse IP ou nom</span><input id="dg_host" placeholder="192.168.1.1"></label>
+<label><span>Nombre</span><input id="dg_cnt" type="number" min="1" max="100" value="4"></label>
+<label><span>Taille (octets)</span><input id="dg_size" type="number" min="0" max="1400" value="56"></label>
+</div>
+<div class="btns"><button class="pri" onclick="dgRun('ping')">Ping</button><button onclick="dgRun('trace')">Traceroute</button><button class="dan" onclick="dgStop()">Arrêter</button></div>
+</div>
+</div>
+<div class="card" id="dg_card"><h2>Résultat</h2><div class="term" id="dg_out"></div></div>
+<div class="card"><h2>Scan de site</h2>
+<p class="hint">Liste les points d'accès HaLow à portée (en rôle Station uniquement ; la liaison peut être coupée quelques secondes).</p>
+<div class="btns"><button onclick="scanStart()">Lancer un scan</button><button onclick="scanLoad()">Rafraîchir</button></div>
+<table style="margin-top:10px"><thead><tr><th>SSID</th><th>BSSID</th><th>Fréq.</th><th>Largeur</th><th>Signal</th><th>Chiffré</th></tr></thead><tbody id="scan"></tbody></table>
+</div>
+<div class="card"><h2>Bruit de fond par canal</h2>
+<p class="hint">Niveaux mesurés par la sélection automatique de canal (ACS) sur les fréquences de la liste. Pour sonder toute la bande, mettez par exemple 863.5, 864.5 … 867.5 en 1 MHz dans l'onglet Radio. Plus la valeur est basse, plus le canal est propre.</p>
+<div class="btns"><button onclick="noiseLoad()">Afficher les dernières mesures</button><button class="dan" onclick="noiseStart()">Nouvelle mesure (coupe la liaison)</button></div>
+<svg class="gr" id="g3" viewBox="0 0 600 120" preserveAspectRatio="none" style="margin-top:10px"></svg>
+<table><thead><tr><th>Fréquence</th><th>Min</th><th>Moyen</th><th>Max</th></tr></thead><tbody id="noise"></tbody></table>
+</div>
+</section>
+
+<section id="t-sy" class="hid">
+<div class="card"><h2>Mot de passe administrateur</h2>
+<p class="hint">Utilisateur : <b>admin</b></p>
+<div class="row">
+<label><span>Mot de passe actuel</span><input id="pw_old" type="password" autocomplete="current-password"></label>
+<label><span>Nouveau (6 caractères min.)</span><input id="pw_new" type="password" autocomplete="new-password"></label>
+<label><span>Confirmation</span><input id="pw_new2" type="password" autocomplete="new-password"></label>
+</div>
+<div class="btns"><button class="pri" onclick="savePw()">Changer le mot de passe</button></div>
+</div>
+<div class="card"><h2>Maintenance</h2>
+<div class="grid" id="sy-info"></div>
+<div class="btns" style="margin-top:12px"><button onclick="reboot()">Redémarrer</button><button class="dan" onclick="factory()">Réinitialisation usine</button></div>
+<p class="hint" style="margin-top:10px">La réinitialisation efface la configuration radio et celle de cette interface (mot de passe compris).</p>
+</div>
+</section>
+</main>
+</div>
+<div id="al">
+<div class="sub" id="al-st">—</div>
+<select id="al-sel"></select>
+<div class="big" id="al-rssi">—</div>
+<div class="sub">dBm · <span>meilleur</span> <b id="al-best">—</b> · EVM <b id="al-evm">—</b></div>
+<span class="bar"><i id="al-bar" style="width:0"></i></span>
+<div class="btns"><button id="al-bp" onclick="alBeep=!alBeep;this.textContent=t(alBeep?'Bip : oui':'Bip : non')">Bip : non</button><button onclick="alBest=-200;$('al-best').textContent='—'">Remettre le meilleur à zéro</button><button class="pri" onclick="alClose()">Fermer</button></div>
+</div>
+<div id="toast"></div>
+<div id="ov"><div id="ovt"></div></div>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+/* ---- i18n: French is the source text, EN maps French -> English ---- */
+const EN={"Tableau de bord":"Dashboard","Sans fil":"Wireless","Réseau":"Network","Nœuds":"Nodes","Outils":"Tools","Système":"System",
+"Le mot de passe par défaut (admin) est encore actif : changez-le dans":"The default password (admin) is still active: change it in",
+"Stations":"Stations","Trafic radio":"Radio traffic","Topologie":"Topology","Stations associées":"Associated stations","Point d'accès":"Access point",
+"Nom":"Name","Signal":"Signal","Dernier paquet":"Last packet","Historique de la liaison (15 min)":"Link history (15 min)","Signal (dBm)":"Signal (dBm)",
+"Trames émises /s":"Frames sent /s","Trames reçues /s":"Frames received /s","Liaison radio":"Radio link","Pont":"Bridge","Trafic":"Traffic","Mémoire (RAM)":"Memory (RAM)",
+"Le « pic » est l'occupation maximale depuis le démarrage. Si la file de paquets approche 100 %, des paquets risquent d'être perdus sous forte charge.":"\"Peak\" is the highest usage since boot. If the packet pool gets close to 100 %, packets may be dropped under heavy load.",
+"Mode":"Mode","Rôle":"Role","Point d'accès (maître)":"Access point (master)","Station (client)":"Station (client)","Répéteur":"Repeater","Membre de groupe (multicast)":"Group member (multicast)",
+"Code pays / région":"Country / region code","Forcer ce rôle (ignorer le bouton / la broche de rôle du boîtier)":"Force this role (ignore the device's role switch / pin)",
+"Sans cette case, certains boîtiers imposent le rôle au démarrage selon un interrupteur ou une broche matérielle.":"Without this, some devices set the role at boot from a switch or a hardware pin.",
+"Réseau sans fil":"Wireless network","Stations max. (fixé à la compilation)":"Max. stations (set at build time)","Masquer le SSID":"Hide SSID",
+"Isolation des clients (les stations ne se voient pas entre elles)":"Client isolation (stations cannot reach each other)","Itinérance (roaming) entre points d'accès":"Roaming between access points",
+"Sécurité":"Security","Chiffrement WPA-PSK (Taixin)":"WPA-PSK encryption (Taixin)","Clé (64 caractères hexadécimaux, identique sur tous les nœuds)":"Key (64 hex characters, same on every node)",
+"Afficher / masquer":"Show / hide","Générer depuis une phrase…":"Generate from a passphrase…","Clé aléatoire":"Random key","Pour un pont d'origine non modifié :":"For an unmodified stock bridge:","puis":"then",
+"Répéteur : point d'accès amont":"Repeater: upstream access point","SSID amont":"Upstream SSID","Amont chiffré":"Upstream encrypted","Clé amont (64 hex)":"Upstream key (64 hex)",
+"Appairage":"Pairing","Équivalent du bouton « Pair » : lancez l'appairage sur le maître puis sur la station, dans les 2 minutes.":"Same as the \"Pair\" button: start pairing on the master, then on the station, within 2 minutes.",
+"Démarrer l'appairage":"Start pairing","Arrêter":"Stop","N'accepter que les stations appairées (liste blanche)":"Only accept paired stations (whitelist)","Stations appairées":"Paired stations",
+"Enregistrer et redémarrer":"Save and reboot","Fréquences":"Frequencies","Liste de canaux":"Channel list","Plage continue":"Continuous range","Largeur de canal":"Channel width",
+"Canal primaire (index 1 MHz)":"Primary channel (1 MHz index)","Fréquences centrales en MHz, séparées par des virgules (16 max.)":"Center frequencies in MHz, comma-separated (16 max.)",
+"Début (MHz)":"Start (MHz)","Fin (MHz)":"End (MHz)","Sélection automatique du canal (ACS) au démarrage":"Automatic channel selection (ACS) at boot","Émission":"Transmit",
+"Puissance (dBm)":"Power (dBm)","Automatique":"Automatic","MCS0 (portée max.)":"MCS0 (max. range)","MCS7 (débit max.)":"MCS7 (max. throughput)","MCS10 (1 MHz, très longue portée)":"MCS10 (1 MHz, very long range)",
+"Mode « super power »":"\"Super power\" mode","Multicast (IPTV, flux vidéo)":"Multicast (IPTV, video streams)","MCS multicast":"Multicast MCS","Par défaut":"Default","Largeur multicast":"Multicast width",
+"Celle du réseau":"Same as network","Copies supplémentaires de chaque trame":"Extra copies of each frame","Attendre un canal libre avant d'émettre":"Wait for a clear channel before sending",
+"Convertir en unicast quand une seule station est associée (plus fiable)":"Convert to unicast when only one station is associated (more reliable)",
+"Le multicast n'est pas acquitté : un MCS bas et une ou deux copies améliorent la réception des flux TV, au prix du débit.":"Multicast is not acknowledged: a low MCS and one or two copies improve TV stream reception, at the cost of throughput.",
+"Avancé":"Advanced","Intervalle beacon (TU)":"Beacon interval (TU)","Période DTIM":"DTIM period","Inactivité max. d'une station (s)":"Station max. idle time (s)",
+"Interface d'administration":"Management interface","Adresse IP propre à ce nœud, utilisée uniquement pour cette page. Le trafic du pont n'est pas modifié.":"This node's own IP address, used only for this page. Bridged traffic is not affected.",
+"Nom du nœud (nom DHCP)":"Node name (DHCP host name)","Adressage":"Addressing","Statique":"Static","Adresse IP":"IP address","Masque":"Netmask","Passerelle":"Gateway",
+"Serveur DNS (0.0.0.0 = automatique)":"DNS server (0.0.0.0 = automatic)","En automatique, le DNS fourni par le DHCP est utilisé, sinon la passerelle. Il ne sert qu'aux outils ping et traceroute.":"When automatic, the DNS server given by DHCP is used, else the gateway. It is only used by the ping and traceroute tools.",
+"Adresse de secours":"Fallback address","Utilisée si aucun serveur DHCP ne répond dans les 20 s suivant le démarrage.":"Used when no DHCP server answers within 20 s after boot.",
+"IP de secours":"Fallback IP","Appliquer":"Apply","Nœuds HaLow du réseau":"HaLow nodes on the network",
+"Tous les ponts équipés de cette interface, découverts à travers le réseau ponté (câble et radio). Cliquez sur une adresse pour ouvrir leur page.":"Every bridge running this interface, discovered across the bridged network (cable and radio). Click an address to open its page.",
+"Fréq.":"Freq.","Vu il y a":"Seen","Actualiser":"Refresh","Configuration de groupe":"Group configuration",
+"Applique les mêmes SSID, clé et fréquences aux nœuds cochés ci-dessus (même mot de passe administrateur requis), puis à ce nœud si vous le cochez. Chaque nœud redémarre. Les rôles ne sont pas modifiés.":"Applies the same SSID, key and frequencies to the nodes ticked above (same admin password required), then to this node if ticked. Each node reboots. Roles are not changed.",
+"Clé (64 hex)":"Key (64 hex)","Fréquences (MHz)":"Frequencies (MHz)","Largeur":"Width","Appliquer aussi à ce nœud (en dernier)":"Also apply to this node (last)",
+"Reprendre les réglages de ce nœud":"Copy this node's settings","Clé depuis une phrase…":"Key from a passphrase…","Appliquer au groupe":"Apply to group",
+"Aide au pointage d'antenne":"Antenna alignment","Affichage plein écran du signal, rafraîchi toutes les 0,5 s, avec le meilleur relevé et un bip dont la cadence suit le signal.":"Full-screen signal display, refreshed every 0.5 s, with the best reading and a beep whose rate follows the signal.",
+"Ouvrir le mode pointage":"Open alignment mode","Adresse IP ou nom":"IP address or name","Nombre":"Count","Taille (octets)":"Size (bytes)","Résultat":"Result",
+"Scan de site":"Site survey","Liste les points d'accès HaLow à portée (en rôle Station uniquement ; la liaison peut être coupée quelques secondes).":"Lists the HaLow access points in range (station role only; the link may drop for a few seconds).",
+"Lancer un scan":"Start a scan","Rafraîchir":"Refresh","Chiffré":"Encrypted","Bruit de fond par canal":"Noise floor per channel",
+"Niveaux mesurés par la sélection automatique de canal (ACS) sur les fréquences de la liste. Pour sonder toute la bande, mettez par exemple 863.5, 864.5 … 867.5 en 1 MHz dans l'onglet Radio. Plus la valeur est basse, plus le canal est propre.":"Levels measured by automatic channel selection (ACS) on the listed frequencies. To probe the whole band, set e.g. 863.5, 864.5 … 867.5 at 1 MHz in the Radio tab. The lower the value, the cleaner the channel.",
+"Afficher les dernières mesures":"Show last measurements","Nouvelle mesure (coupe la liaison)":"New measurement (drops the link)","Fréquence":"Frequency","Moyen":"Average",
+"Mot de passe administrateur":"Administrator password","Utilisateur :":"User:","Mot de passe actuel":"Current password","Nouveau (6 caractères min.)":"New (6 characters min.)","Confirmation":"Confirm",
+"Changer le mot de passe":"Change password","Maintenance":"Maintenance","Redémarrer":"Reboot","Réinitialisation usine":"Factory reset",
+"La réinitialisation efface la configuration radio et celle de cette interface (mot de passe compris).":"A reset erases the radio configuration and this interface's settings (password included).",
+"meilleur":"best","Bip : non":"Beep: off","Bip : oui":"Beep: on","Remettre le meilleur à zéro":"Reset best","Fermer":"Close",
+/* dynamic */
+"Station":"Station","Groupe":"Group","Connecté":"Connected","Connexion…":"Connecting…","Recherche…":"Scanning…","Appairage…":"Pairing…","Appairage terminé":"Pairing done",
+"Attente du point d'accès":"Waiting for access point","Déconnecté":"Disconnected","Inactif":"Idle","En ligne":"Online","Hors ligne":"Offline","en service depuis":"up",
+"Fréquence ":"Frequency","État":"State","Signal (meilleure station)":"Signal (best station)","Température":"Temperature","Radio":"Radio","pont non initialisé":"bridge not initialized",
+"statique":"static","secours":"fallback","MAC":"MAC","Firmware":"Firmware","Non connecté":"Not connected","Aucune station":"No station","Déconnecter":"Disconnect","Désappairer":"Unpair","Retirer":"Remove","Aucune":"None",
+"Firmware (code + données)":"Firmware (code + data)","Tampon radio RX (fixe)":"Radio RX buffer (fixed)","RAM totale utilisée":"Total RAM used","Tas système":"System heap","Tas système : pic":"System heap: peak",
+"File de paquets du pont":"Bridge packet pool","File de paquets : pic":"Packet pool: peak","Trames émises":"Frames sent","Trames reçues":"Frames received","Erreurs TX / RX":"TX / RX errors",
+"Pertes TX / RX (cumul depuis le démarrage)":"TX / RX drops (since boot)","Interface web":"Web interface","MAC du pont":"Bridge MAC","MAC d'administration":"Management MAC",
+"trames/s":"frames/s","tas":"heap","file":"pool","EVM moy.":"avg. EVM","ce nœud":"this node","Température :":"Temperature:","à":"to","oui":"yes","non":"no","(masqué)":"(hidden)",
+"Lecture de la configuration impossible :":"Cannot read the configuration:","Fréquence illisible.":"Unreadable frequency.",
+"Attention : une partie du canal sort de la bande 863–868 MHz autorisée en Europe.":"Warning: part of the channel is outside the 863–868 MHz band allowed in Europe.",
+"MHz ne tiennent pas dans la bande européenne (5 MHz au total).":"MHz channels do not fit in the European band (5 MHz in total).","Des canaux de":"",
+"En Europe (bande SRD 863–868 MHz), la puissance rayonnée est limitée à 25 mW (14 dBm), antenne comprise.":"In Europe (863–868 MHz SRD band), radiated power is limited to 25 mW (14 dBm), antenna included.",
+"Phrase secrète (8 caractères min.) — la même phrase donne la même clé sur chaque nœud :":"Passphrase (8 characters min.) — the same phrase gives the same key on every node:",
+"Clé générée — pensez à enregistrer.":"Key generated — remember to save.","Clé aléatoire générée — notez-la pour les autres nœuds.":"Random key generated — write it down for the other nodes.",
+"Le nœud ne répond plus à cette adresse. Vérifiez son IP (onglet Nœuds d'un autre pont, ou serveur DHCP).":"The node no longer answers at this address. Check its IP (Nodes tab of another bridge, or DHCP server).",
+"La clé doit faire 64 caractères hexadécimaux.":"The key must be 64 hexadecimal characters.","La clé amont doit faire 64 caractères hexadécimaux.":"The upstream key must be 64 hexadecimal characters.",
+"Enregistrer la configuration radio et redémarrer le pont ?\nLa liaison radio sera coupée environ 10 secondes.":"Save the radio configuration and reboot the bridge?\nThe radio link will drop for about 10 seconds.",
+"Redémarrage du pont…":"Rebooting the bridge…","Refusé :":"Rejected:","L'interface passera à l'adresse":"The interface will move to address","Continuer ?":"Continue?",
+"L'interface va demander une adresse en DHCP (secours :":"The interface will request a DHCP address (fallback:","Nouvelle adresse :":"New address:","Réseau appliqué.":"Network applied.",
+"Appairage démarré.":"Pairing started.","Appairage arrêté.":"Pairing stopped.","6 caractères minimum.":"6 characters minimum.","Les deux saisies diffèrent.":"The two entries differ.",
+"Mot de passe changé. Le navigateur va vous le redemander.":"Password changed. The browser will ask for it again.","Mot de passe actuel incorrect.":"Current password is wrong.",
+"Redémarrer le pont ?":"Reboot the bridge?","Redémarrage…":"Rebooting…","Tapez RESET pour effacer toute la configuration du pont :":"Type RESET to erase the whole bridge configuration:",
+"Réinitialisation… Le nœud reviendra en DHCP, mot de passe admin.":"Resetting… The node will come back on DHCP, password admin.",
+"Désappairer":"Unpair","Station désappairée.":"Station unpaired.","Station déconnectée.":"Station disconnected.","Nœud injoignable…":"Node unreachable…",
+"Scan lancé, résultats dans quelques secondes…":"Scan started, results in a few seconds…","Le scan n'est possible qu'en rôle Station.":"Scanning only works in station role.",
+"Aucun résultat":"No result","Liste tronquée (trop de réseaux pour une réponse).":"List truncated (too many networks for one reply).",
+"Pas de mesure disponible (activez l'ACS dans l'onglet Radio, ou lancez une mesure)":"No measurement available (enable ACS in the Radio tab, or start a measurement)",
+"La mesure balaie les canaux de la liste : la liaison radio est coupée quelques secondes et le pont peut changer de canal. Continuer ?":"The measurement sweeps the listed channels: the radio link drops for a few seconds and the bridge may change channel. Continue?",
+"Mesure en cours…":"Measuring…","SSID, clé (64 hex) et fréquences sont requis.":"SSID, key (64 hex) and frequencies are required.","Cochez au moins un nœud.":"Tick at least one node.",
+"Appliquer à":"Apply to","nœud(s) ? Ils vont redémarrer.":"node(s)? They will reboot.","en attente":"pending","en cours…":"in progress…","appliqué":"applied","mot de passe différent":"different password",
+"pas de réponse":"no answer","erreur":"error","Redémarrage de ce nœud…":"Rebooting this node…","Ping vers":"PING","Traceroute vers":"TRACEROUTE to","octets":"bytes","Résolution de":"Resolving",
+"délai dépassé":"timeout","injoignable":"unreachable","paquets envoyés":"packets sent","reçus":"received","perte":"loss","Arrêté.":"Stopped.","Un test est déjà en cours.":"A test is already running.",
+"Nom inconnu.":"Unknown host.","Pas de réponse du serveur DNS.":"No answer from the DNS server.","Aucun serveur DNS.":"No DNS server.","Saisissez une adresse.":"Enter an address.","destination atteinte":"destination reached","min/moy/max":"min/avg/max","Délai ACK supplémentaire (µs)":"Extra ACK timeout (µs)","Distance de la liaison (km)":"Link distance (km)","Calculer depuis la distance":"Compute from distance","Distance invalide.":"Invalid distance.",
+"Sur une longue liaison, l'accusé de réception (ACK) revient tard (environ 6,7 µs aller-retour par km) : sans marge, l'émetteur retransmet inutilement et le débit s'effondre. Mettez la même valeur aux deux extrémités (configuration de groupe possible). 0 pour une liaison courte. Équivalent de AT+ACKTMO.":"On a long link the acknowledgement (ACK) comes back late (about 6.7 µs round trip per km): without margin, the sender retransmits for nothing and throughput collapses. Use the same value on both ends (group configuration works). 0 for a short link. Same as AT+ACKTMO.","LAN":"LAN","j":"d"};
+let L="fr";try{L=localStorage.getItem("lang")||(/^fr/i.test(navigator.language)?"fr":"en")}catch(e){}
+function t(s){return L==="en"&&EN[s]!==undefined?EN[s]:s}
+function tr(root){const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;
+  while((n=w.nextNode())){if(n.parentNode.closest("script,style,#topo,svg.gr"))continue;if(n._fr===undefined)n._fr=n.nodeValue;const s=n._fr.trim();if(!s)continue;
+    n.nodeValue=L==="en"&&EN[s]!==undefined?n._fr.replace(s,EN[s]):n._fr}}
+function setLang(l){L=l;try{localStorage.setItem("lang",l)}catch(e){}document.documentElement.lang=l;
+  document.querySelectorAll(".lang span").forEach(s=>s.classList.toggle("on",s.dataset.l===l));tr(document.body);
+  $("al-bp").textContent=t(alBeep?"Bip : oui":"Bip : non");loadStatus();if(cfg)fillCfg(cfg);loadNodes();if(cur==="to"){scanLoad(0);noiseLoad(0)}dgShow()}
+document.querySelectorAll(".lang span").forEach(s=>s.onclick=()=>setLang(s.dataset.l));
+
+const NAV=[["st","Tableau de bord","M4 15a8 8 0 1 1 16 0M12 15l4-5M4 19h16"],["wl","Sans fil","M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M12 19.5h.01"],
+ ["rf","Radio","M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1M15 4v4M9 10v4M17 16v4"],["nw","Réseau","M9 3h6v5H9zM3 16h6v5H3zM15 16h6v5h-6zM12 8v4M6 16v-4h12v4"],
+ ["nd","Nœuds","M12 3a2 2 0 1 0 0 4a2 2 0 1 0 0-4M5 17a2 2 0 1 0 0 4a2 2 0 1 0 0-4M19 17a2 2 0 1 0 0 4a2 2 0 1 0 0-4M12 7v5M12 12l-6 5M12 12l6 5"],
+ ["to","Outils","M12 3v4M12 17v4M3 12h4M17 12h4M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8"],["sy","Système","M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01"]];
+$("nav").innerHTML=NAV.map(([k,l,p])=>`<a data-t="${k}"${k==="st"?' class="on"':""}><svg viewBox="0 0 24 24"><path d="${p}"/></svg><span>${l}</span></a>`).join("");
+
+const ROLES={ap:"Point d'accès",sta:"Station",repeater:"Répéteur",group:"Groupe"};
+const STATES={connected:"Connecté",connecting:"Connexion…",connect_start:"Connexion…",scanning:"Recherche…",scan_start:"Recherche…",scan_done:"Recherche…",pairing:"Appairage…",pair_start:"Appairage…",pair_done:"Appairage terminé",waiting_ap:"Attente du point d'accès",disconnect:"Déconnecté",idle:"Inactif"};
+let cfg=null,cur="st",nodes=[],lastSt=null;
+
+function toast(m,cls){const e=$("toast");e.textContent=m;e.className=cls||"";e.style.display="block";clearTimeout(e._h);e._h=setTimeout(()=>e.style.display="none",4500)}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+/* the node serves 3 connections at a time: at most 2 requests in flight, GETs retried */
+let apiN=0;const apiQ=[];
+function apiSlot(){return apiN<2?(apiN++,Promise.resolve()):new Promise(r=>apiQ.push(r))}
+function apiFree(){const n=apiQ.shift();if(n)n();else apiN--}
+async function api(path,body){
+  const o={method:body===undefined?"GET":"POST",headers:{},cache:"no-store"};
+  if(body!==undefined){o.headers["Content-Type"]="application/json";o.headers["X-Webcfg"]="1";o.body=JSON.stringify(body)}
+  let r,j={};await apiSlot();
+  try{for(let k=0;;k++){try{r=await fetch("/api/"+path,o);break}catch(e){if(body!==undefined||k>=2)throw e;await new Promise(z=>setTimeout(z,400))}}
+    try{j=await r.json()}catch(e){}}finally{apiFree()}
+  if(!r.ok){const e=new Error(j.err||("HTTP "+r.status));e.field=j.field;e.code=r.status;throw e}
+  return j}
+function kv(el,items){$(el).innerHTML=items.map(([k,v])=>`<div class="kv"><span>${esc(t(k))}</span><b>${v}</b></div>`).join("")}
+function mhz(x){return (x/10).toFixed(1)+" MHz"}
+function dur(s){const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);return (d?d+" "+t("j")+" ":"")+(h||d?h+" h ":"")+m+" min"}
+function ko(b){return (b/1024).toFixed(b<10240?1:0)+(L==="en"?" KB":" Ko")}
+function col(r){return r>-65?"var(--ok)":r>-80?"var(--wa)":"var(--er)"}
+function hexc(r){return r>-65?"#27c38a":r>-80?"#f0a430":"#ef5b5b"}
+function gauge(u,tot,w=70,e=90){if(!tot)return "—";const p=Math.round(u*100/tot),c=p<w?"var(--ok)":p<e?"var(--wa)":"var(--er)";return `${ko(u)} / ${ko(tot)} (${p} %)<span class="bar"><i style="width:${p}%;background:${c}"></i></span>`}
+function sig(r){if(!r)return "—";const n=r>-60?4:r>-70?3:r>-80?2:1,c=col(r);return `<span class=mono>${r} dBm</span><span class="sb">${[4,7,10,12].map((h,i)=>`<i style="height:${h}px${i<n?";background:"+c:""}"></i>`).join("")}</span>`}
+function bad(el,on){const e=$(el);if(e)e.style.borderColor=on?"var(--er)":""}
+function nodeName(mac){const n=nodes.find(x=>x.mac===mac);return n?n.name:""}
+
+function tab(k){cur=k;document.querySelectorAll("nav a").forEach(a=>a.classList.toggle("on",a.dataset.t===k));
+  document.querySelectorAll("main>section").forEach(s=>s.classList.toggle("hid",s.id!=="t-"+k));
+  if(k==="nd")refreshNodes();if(k==="to"){noiseLoad();scanLoad()}if(k==="st")loadHist();if(k!=="st"&&!cfg)loadCfg()}
+$("nav").onclick=e=>{const a=e.target.closest("a");if(a)tab(a.dataset.t)};
+
+function topo(s){const r=s.radio,st=s.stations.slice(0,6),h=Math.max(130,st.length*34+20);$("topo").setAttribute("viewBox","0 0 640 "+h);const cy=h/2;
+  const box=(x,y,w,hh,fill,stroke)=>`<rect x="${x}" y="${y}" width="${w}" height="${hh}" rx="5" fill="${fill}" stroke="${stroke}"/>`;
+  let g=`<path d="M90 ${cy}H250" stroke="#4a6076" stroke-width="2"/>`+box(16,cy-16,74,32,"#141e29","#4a6076")+`<text x="53" y="${cy+4}" text-anchor="middle" fill="#dbe6f1" font-size="12">${t("LAN")}</text><text x="170" y="${cy-8}" text-anchor="middle" fill="#7f93a8" font-size="10">Ethernet</text>`;
+  g+=box(250,cy-24,110,48,"#16283d","#2f8cff")+`<text x="305" y="${cy-4}" text-anchor="middle" fill="#fff" font-size="12">${esc(t(ROLES[r.role]||r.role))}</text><text x="305" y="${cy+12}" text-anchor="middle" fill="#7f93a8" font-size="10">${esc(s.node.name)}</text>`;
+  st.forEach((x,i)=>{const y=st.length===1?cy:16+i*(h-32)/(st.length-1),c=hexc(x.rssi),nm=nodeName(x.mac)||x.mac.slice(-8);
+    g+=`<path d="M360 ${cy}C420 ${cy} 430 ${y} 490 ${y}" stroke="${c}" stroke-width="2" fill="none" stroke-dasharray="5 4"/>`+box(490,y-14,140,28,"#141e29",c)+
+    `<text x="500" y="${y+4}" fill="#dbe6f1" font-size="11">${esc(nm)}</text><text x="622" y="${y+4}" text-anchor="end" fill="${c}" font-size="11" font-family="ui-monospace,Consolas,monospace">${x.rssi}</text>`});
+  if(!st.length)g+=`<text x="420" y="${cy+4}" fill="#7f93a8" font-size="12">${esc(t(r.role==="sta"?"Non connecté":"Aucune station"))}</text>`;
+  $("topo").innerHTML=g}
+
+async function loadStatus(){
+  try{const s=await api("status");lastSt=s;$("hst").className="pill on";$("hst").textContent=t("En ligne");
+    const r=s.radio,sta=r.role==="sta",best=s.stations.reduce((b,x)=>!b||x.rssi>b.rssi?x:b,null);
+    $("hname").textContent=s.node.name;$("hsub").textContent=[t(ROLES[r.role]||r.role),r.freq?mhz(r.freq):"",r.bw?"BW "+r.bw:"",s.net.ip].filter(x=>x).join(" · ");$("hup").textContent=t("en service depuis")+" "+dur(s.node.uptime);
+    $("pwban").classList.toggle("hid",!s.node.pw_default);
+    const br=r.connected&&best?best.rssi:null;$("k-rssi").textContent=br===null?"—":br;
+    $("k-arc").setAttribute("stroke-dasharray",(br===null?0:Math.max(4,Math.min(239,(br+100)/60*239)))+" 239");$("k-arc").setAttribute("stroke",br===null?"#223142":hexc(br));
+    $("k-sta").innerHTML=s.stations.length+(cfg?` <small>/ ${cfg.radio.max_sta}</small>`:"");
+    $("k-evm").textContent=s.stations.length?t("EVM moy.")+" "+Math.round(s.stations.reduce((a,x)=>a+x.evm,0)/s.stations.length)+" dB":"";
+    $("k-temp").innerHTML=s.temp!==undefined?s.temp+" <small>°C</small>":"—";
+    const m=s.mem;$("k-mem").textContent=m?"RAM : "+t("tas")+" "+Math.round((m.heap_total-m.heap_free)*100/m.heap_total)+" % · "+t("file")+" "+Math.round((m.skb_total-m.skb_free)*100/m.skb_total)+" %":"";
+    topo(s);
+    kv("st-node",[["Nom",esc(s.node.name)],["Adresse IP",esc(s.net.ip)+" <span class=hint>("+t(s.net.mode==="static"?"statique":s.net.fallback?"secours":"DHCP")+")</span>"],["MAC",`<span class=mono>${esc(s.node.mac)}</span>`],["Firmware",esc(s.node.fw)+" · web "+esc(s.node.version)]]);
+    kv("st-radio",r.valid?[["Rôle",esc(t(ROLES[r.role]||r.role))],["État",`<span class="${r.connected?"okc":"warn"}">${esc(t(STATES[r.state]||r.state))}</span>`],["Fréquence",r.freq?mhz(r.freq):"—"],["Largeur",r.bw?r.bw+" MHz":"—"],[sta?"Signal":"Signal (meilleure station)",br!==null?sig(br):"—"],["EVM",r.connected&&best?best.evm+" dB":"—"],["Température",s.temp!==undefined?s.temp+" °C":"—"]]:[["Radio","<span class=err>"+t("pont non initialisé")+"</span>"]]);
+    $("st-title").textContent=t(sta?"Point d'accès":"Stations associées");
+    $("st-cnt").textContent="("+s.stations.length+")";
+    $("st-sta").innerHTML=s.stations.length?s.stations.map(x=>`<tr><td>${esc(nodeName(x.mac)||"—")}</td><td class=mono>${esc(x.mac)}</td><td>${sig(x.rssi)}</td><td class=mono>${x.evm} dB</td><td>${x.ip==="0.0.0.0"?"—":`<a href="http://${esc(x.ip)}/" target=_blank>${esc(x.ip)}</a>`}</td><td>${x.last_rx_ms<1e6?(x.last_rx_ms/1000).toFixed(1)+" s":"—"}</td><td>${sta?"":`<button onclick="staAct('${esc(x.mac)}','disconnect')">${t("Déconnecter")}</button> <button class=dan onclick="staAct('${esc(x.mac)}','unpair')">${t("Désappairer")}</button>`}</td></tr>`).join(""):`<tr><td colspan=7 class=hint>${t(sta?"Non connecté":"Aucune station")}</td></tr>`;
+    $("st-memc").classList.toggle("hid",!m);
+    if(m)kv("st-mem",[["Firmware (code + données)",ko(m.fw_static)],["Tampon radio RX (fixe)",ko(m.rxbuf)],["RAM totale utilisée",ko(m.ram_total)],
+      ["Tas système",gauge(m.heap_total-m.heap_free,m.heap_total,85,95)],["Tas système : pic",gauge(m.heap_total-m.heap_min_free,m.heap_total,85,95)],
+      ["File de paquets du pont",gauge(m.skb_total-m.skb_free,m.skb_total)],["File de paquets : pic",gauge(m.skb_total-m.skb_min_free,m.skb_total)]]);
+    const x=s.stats;kv("st-stats",[["Trames émises",x.tx],["Trames reçues",x.rx],["Erreurs TX / RX",x.tx_err+" / "+x.rx_err],["Pertes TX / RX (cumul depuis le démarrage)",x.tx_drop+" / "+x.rx_drop]]);
+    kv("sy-info",[["Firmware",esc(s.node.fw)],["Interface web",esc(s.node.version)],["MAC du pont",esc(s.node.mac)],["MAC d'administration",esc(s.node.webmac)]]);
+  }catch(e){$("hst").className="pill off";$("hst").textContent=t("Hors ligne")}}
+
+function fillCfg(c){cfg=c;const r=c.radio,n=c.network;
+  $("role").value=r.role;$("country").value=r.country;$("role_lock").checked=c.system.role_lock;
+  $("ssid").value=r.ssid;$("max_sta").value=r.max_sta;$("ap_hide").checked=r.ap_hide;$("isolation").checked=r.isolation;$("roaming").checked=r.roaming;
+  $("encrypt").checked=r.encrypt;$("key").value=r.key;$("key").type="password";
+  $("r_ssid").value=r.r_ssid;$("r_encrypt").checked=r.r_encrypt;$("r_key").value=r.r_key;$("r_key").type="password";
+  const range=r.freq_start&&r.freq_end;$("fmode").value=range?"range":"list";
+  $("chan_list").value=r.chan_list.map(x=>(x/10).toFixed(1)).join(", ");
+  $("freq_start").value=range?(r.freq_start/10).toFixed(1):"";$("freq_end").value=range?(r.freq_end/10).toFixed(1):"";
+  $("bss_bw").value=r.bss_bw;$("pri_chan").value=r.pri_chan;$("acs").checked=r.acs;
+  $("tx_power").value=r.tx_power;$("tx_mcs").value=r.tx_mcs;$("super_pwr").checked=r.super_pwr;
+  $("only_paired").checked=r.only_paired;
+  $("paired").innerHTML=r.paired.length?r.paired.map(m=>`<tr><td><span class=mono>${esc(m)}</span> <span class=hint>${esc(nodeName(m))}</span></td><td><button class=dan onclick="staAct('${esc(m)}','unpair')">${t("Retirer")}</button></td></tr>`).join(""):`<tr><td class=hint colspan=2>${t("Aucune")}</td></tr>`;
+  $("mcast_mcs").value=r.mcast_mcs;$("mcast_bw").value=r.mcast_bw;$("mcast_dup").value=r.mcast_dup;$("mcast_clearch").checked=r.mcast_clearch;$("mcast_to_ucast").checked=r.mcast_to_ucast;
+  $("beacon_int").value=r.beacon_int;$("dtim").value=r.dtim;$("heartbeat_int").value=r.heartbeat_int;$("ack_tmo").value=r.ack_tmo;$("bss_max_idle").value=r.bss_max_idle;
+  $("name").value=n.name;$("ip_mode").value=n.ip_mode;$("ip").value=n.ip;$("mask").value=n.mask;$("gw").value=n.gw;$("dns").value=n.dns||"0.0.0.0";$("fb_ip").value=n.fb_ip;$("fb_mask").value=n.fb_mask;
+  ui()}
+async function loadCfg(){try{fillCfg(await api("config"))}catch(e){toast(t("Lecture de la configuration impossible :")+" "+e.message,"err")}}
+
+function freqs(){if($("fmode").value==="range"){const a=Math.round(parseFloat($("freq_start").value)*10),b=Math.round(parseFloat($("freq_end").value)*10);return {range:[a,b],list:[]}}
+  const l=$("chan_list").value.split(/[,;\s]+/).filter(x=>x).map(x=>Math.round(parseFloat(x.replace(",","."))*10));return {list:l}}
+function ui(){
+  $("rep-card").classList.toggle("hid",$("role").value!=="3");
+  $("f-list").classList.toggle("hid",$("fmode").value!=="list");$("f-range").classList.toggle("hid",$("fmode").value!=="range");
+  $("ipst").style.opacity=$("ip_mode").value==="static"?1:.45;
+  const f=freqs(),bw=+$("bss_bw").value,eu=($("country").value||"").toUpperCase()==="EU";let w=[];
+  const all=f.range?f.range:f.list;
+  if(all.some(x=>isNaN(x)))w.push(t("Fréquence illisible."));
+  else if(all.some(x=>(x-bw*5)<8630||(x+bw*5)>8680))w.push(t("Attention : une partie du canal sort de la bande 863–868 MHz autorisée en Europe."));
+  if(bw>2)w.push((L==="en"?bw:t("Des canaux de")+" "+bw)+" "+t("MHz ne tiennent pas dans la bande européenne (5 MHz au total)."));
+  $("fwarn").textContent=w.join(" ");
+  $("pwarn").textContent=(eu||!$("country").value)&&+$("tx_power").value>14?t("En Europe (bande SRD 863–868 MHz), la puissance rayonnée est limitée à 25 mW (14 dBm), antenne comprise."):"";
+}
+document.querySelectorAll("input,select").forEach(e=>e.addEventListener("input",ui));
+
+function ackCalc(){const k=parseFloat(($("ack_km").value||"").replace(",","."));if(isNaN(k)||k<0)return toast(t("Distance invalide."),"err");
+  $("ack_tmo").value=k<1?0:Math.min(1000,Math.ceil(k*6.7*1.2/5)*5+10);if($("gr_ack"))$("gr_ack").value=$("ack_tmo").value}
+function hex64(id){const v=$(id).value.trim().toLowerCase();return /^[0-9a-f]{64}$/.test(v)?v:null}
+function showKey(id){$(id).type=$(id).type==="password"?"text":"password"}
+async function genKey(id){const p=prompt(t("Phrase secrète (8 caractères min.) — la même phrase donne la même clé sur chaque nœud :"));if(!p)return;
+  try{const r=await api("keygen",{phrase:p});$(id).value=r.key;$(id).type="text";toast(t("Clé générée — pensez à enregistrer."))}catch(e){toast(e.message,"err")}}
+function randKey(id){const a=new Uint8Array(32);crypto.getRandomValues(a);$(id).value=[...a].map(b=>b.toString(16).padStart(2,"0")).join("");$(id).type="text";toast(t("Clé aléatoire générée — notez-la pour les autres nœuds."))}
+
+function waitBack(msg){const ov=$("ov");$("ovt").textContent=msg;ov.style.display="flex";let n=0;
+  const tick=async()=>{n++;try{await api("status");if(n>3){location.reload();return}}catch(e){}
+    $("ovt").textContent=msg+" ("+n*2+" s)";if(n<60)setTimeout(tick,2000);else $("ovt").textContent=t("Le nœud ne répond plus à cette adresse. Vérifiez son IP (onglet Nœuds d'un autre pont, ou serveur DHCP).")};
+  setTimeout(tick,4000)}
+
+async function saveRadio(){
+  document.querySelectorAll("input").forEach(e=>bad(e.id,false));
+  const f=freqs(),b={role:+$("role").value,country:$("country").value.trim().toUpperCase(),ssid:$("ssid").value,
+    ap_hide:$("ap_hide").checked,isolation:$("isolation").checked,roaming:$("roaming").checked,encrypt:$("encrypt").checked,
+    bss_bw:+$("bss_bw").value,pri_chan:+$("pri_chan").value,acs:$("acs").checked,tx_power:+$("tx_power").value,tx_mcs:+$("tx_mcs").value,
+    super_pwr:$("super_pwr").checked,beacon_int:+$("beacon_int").value,dtim:+$("dtim").value,heartbeat_int:+$("heartbeat_int").value,ack_tmo:+$("ack_tmo").value,bss_max_idle:+$("bss_max_idle").value,
+    r_ssid:$("r_ssid").value,r_encrypt:$("r_encrypt").checked,only_paired:$("only_paired").checked,
+    mcast_mcs:+$("mcast_mcs").value,mcast_bw:+$("mcast_bw").value,mcast_dup:+$("mcast_dup").value,mcast_clearch:$("mcast_clearch").checked,mcast_to_ucast:$("mcast_to_ucast").checked};
+  if(f.range){b.freq_start=f.range[0];b.freq_end=f.range[1];b.chan_list=[]}else{b.chan_list=f.list;b.freq_start=0;b.freq_end=0}
+  const k=hex64("key");if($("key").value.trim()){if(!k){bad("key",1);return toast(t("La clé doit faire 64 caractères hexadécimaux."),"err")}b.key=k}
+  const rk=hex64("r_key");if($("r_key").value.trim()){if(!rk){bad("r_key",1);return toast(t("La clé amont doit faire 64 caractères hexadécimaux."),"err")}b.r_key=rk}
+  if(!confirm(t("Enregistrer la configuration radio et redémarrer le pont ?\nLa liaison radio sera coupée environ 10 secondes.")))return;
+  try{if(cfg&&$("role_lock").checked!==cfg.system.role_lock)await api("system",{role_lock:$("role_lock").checked});
+    await api("radio",b);waitBack(t("Redémarrage du pont…"))}
+  catch(e){bad(e.field,1);toast(t("Refusé :")+" "+e.message+(e.field?" ("+e.field+")":""),"err")}}
+
+async function saveNet(){
+  const b={name:$("name").value.trim(),ip_mode:$("ip_mode").value,fb_ip:$("fb_ip").value.trim(),fb_mask:$("fb_mask").value.trim(),dns:$("dns").value.trim()||"0.0.0.0"};
+  if(b.ip_mode==="static"){b.ip=$("ip").value.trim();b.mask=$("mask").value.trim();b.gw=$("gw").value.trim()}
+  const target=b.ip_mode==="static"?b.ip:null;
+  if(!confirm(target?t("L'interface passera à l'adresse")+" "+target+". "+t("Continuer ?"):t("L'interface va demander une adresse en DHCP (secours :")+" "+b.fb_ip+"). "+t("Continuer ?")))return;
+  try{await api("network",b);
+    if(target&&target!==location.hostname){$("ovt").innerHTML=esc(t("Nouvelle adresse :"))+' <a href="http://'+esc(target)+'/">http://'+esc(target)+'/</a>';$("ov").style.display="flex"}
+    else{toast(t("Réseau appliqué."));setTimeout(loadCfg,1500)}}
+  catch(e){bad(e.field,1);toast(t("Refusé :")+" "+e.message,"err")}}
+
+async function pair(on){try{await api("pair",{start:on});toast(t(on?"Appairage démarré.":"Appairage arrêté."))}catch(e){toast(e.message,"err")}}
+
+async function refreshNodes(){try{await api("nodes",{});}catch(e){}setTimeout(loadNodes,1500);loadNodes()}
+async function loadNodes(){try{const r=await api("nodes");nodes=r.nodes;
+  const chk=new Set([...document.querySelectorAll(".ndc:checked")].map(e=>e.value));
+  $("nd").innerHTML=r.nodes.map(n=>`<tr><td>${n.self?"":`<input type=checkbox class=ndc value="${esc(n.ip)}"${chk.has(n.ip)?" checked":""}>`}</td><td>${esc(n.name)}${n.self?' <span class=hint>('+t("ce nœud")+')</span>':""}</td><td><a href="http://${esc(n.ip)}/" target=_blank>${esc(n.ip)}</a></td><td class=mono>${esc(n.mac)}</td><td>${esc(t(ROLES[n.role]||n.role))}</td><td>${n.freq?mhz(n.freq):"—"}</td><td>${n.sta}</td><td>${n.self?"—":n.age_s+" s"}</td></tr>`).join("")}catch(e){}}
+
+async function savePw(){const a=$("pw_new").value;if(a.length<6)return toast(t("6 caractères minimum."),"err");if(a!==$("pw_new2").value)return toast(t("Les deux saisies diffèrent."),"err");
+  try{await api("password",{old:$("pw_old").value,new:a});toast(t("Mot de passe changé. Le navigateur va vous le redemander."));["pw_old","pw_new","pw_new2"].forEach(i=>$(i).value="");setTimeout(()=>location.reload(),1500)}
+  catch(e){toast(e.message==="current password is wrong"?t("Mot de passe actuel incorrect."):e.message,"err")}}
+async function reboot(){if(!confirm(t("Redémarrer le pont ?")))return;try{await api("reboot",{});waitBack(t("Redémarrage…"))}catch(e){toast(e.message,"err")}}
+async function factory(){const v=prompt(t("Tapez RESET pour effacer toute la configuration du pont :"));if(v!=="RESET")return;
+  try{await api("factory",{confirm:"RESET"});waitBack(t("Réinitialisation… Le nœud reviendra en DHCP, mot de passe admin."))}catch(e){toast(e.message,"err")}}
+
+/* ---- graphs ---- */
+function b64(s){const b=atob(s),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a}
+function line(pts,lo,hi,c,W=590,x0=5,top=8,bot=112){if(pts.length<2)return"";const n=pts.length;let d="",pen=false;
+  pts.forEach((v,i)=>{if(v===null){pen=false;return}const x=(i/(n-1))*W+x0,y=bot-((v-lo)/(hi-lo||1))*(bot-top);d+=(pen?"L":"M")+x.toFixed(1)+","+y.toFixed(1);pen=true});
+  return `<path d="${d}" fill="none" stroke="${c}" stroke-width="1.6" vector-effect="non-scaling-stroke"/>`}
+function axis(lo,hi,u){return `<line class=ax x1=5 x2=595 y1=8 y2=8 /><line class=ax x1=5 x2=595 y1=112 y2=112 /><text x=8 y=20>${hi}${u}</text><text x=8 y=107>${lo}${u}</text>`}
+async function loadHist(){try{const h=await api("history"),a=b64(h.data),n=h.count;if(n<2)return;
+  const i8=v=>v>127?v-256:v,R=[],E=[],T=[],X=[],Y=[];
+  for(let i=0;i<n;i++){const o=i*7,r=i8(a[o]),e=i8(a[o+1]),q=i8(a[o+2]);R.push(r===-128?null:r);E.push(e===-128?null:e);T.push(q===-128?null:q);X.push(a[o+3]|a[o+4]<<8);Y.push(a[o+5]|a[o+6]<<8)}
+  const all=R.concat(E).filter(v=>v!==null);if(!all.length)all.push(-90,-30);const lo=Math.floor((Math.min(...all)-5)/5)*5,hi=Math.ceil((Math.max(...all)+5)/5)*5;
+  $("g1").innerHTML=axis(lo,hi,"")+line(R,lo,hi,"#2f8cff")+line(E,lo,hi,"#f0a430");
+  const mx=Math.max(10,...X,...Y);$("g2").innerHTML=axis(0,mx,"/s")+line(X,0,mx,"#27c38a")+line(Y,0,mx,"#a78bfa");
+  const S=X.map((x,i)=>x+Y[i]),sm=Math.max(10,...S);$("k-spark").innerHTML=line(S.slice(-40),0,sm,"#2f8cff",120,0,2,23);
+  $("k-tp").innerHTML=S[S.length-1]+" <small>"+t("trames/s")+"</small>";
+  const vt=T.filter(v=>v!==null);$("g-temp").textContent=vt.length?t("Température :")+" "+Math.min(...vt)+" "+t("à")+" "+Math.max(...vt)+" °C":""}catch(e){}}
+
+/* ---- stations ---- */
+async function staAct(mac,act){if(!confirm(t(act==="unpair"?"Désappairer":"Déconnecter")+" "+mac+" ?"))return;
+  try{await api("sta",{mac:mac,action:act});toast(t(act==="unpair"?"Station désappairée.":"Station déconnectée."));loadStatus();loadCfg()}catch(e){toast(e.message,"err")}}
+
+/* ---- alignment ---- */
+let alT=null,alBeep=false,alBest=-200,alCtx=null,alNext=0;
+function beep(r){if(!alBeep)return;const now=Date.now();if(now<alNext)return;alNext=now+Math.max(80,Math.min(1200,(-r-40)*25));
+  try{alCtx=alCtx||new (window.AudioContext||window.webkitAudioContext)();const o=alCtx.createOscillator(),g=alCtx.createGain();o.frequency.value=400+Math.max(0,(r+100))*15;g.gain.value=.15;o.connect(g);g.connect(alCtx.destination);o.start();o.stop(alCtx.currentTime+.05)}catch(e){}}
+async function alTick(){try{const a=await api("align");$("al-st").textContent=t(ROLES[a.role]||a.role)+" · "+t(STATES[a.state]||a.state)+(a.freq?" · "+mhz(a.freq):"");
+  const sel=$("al-sel"),c=sel.value;sel.innerHTML=a.links.map(l=>`<option value="${esc(l.mac)}">${esc(nodeName(l.mac)||l.mac)}</option>`).join("");if(c)sel.value=c;sel.style.display=a.links.length>1?"":"none";
+  const l=a.links.find(x=>x.mac===sel.value)||a.links[0];
+  if(a.connected&&l){$("al-rssi").textContent=l.rssi;$("al-evm").textContent=l.evm+" dB";if(l.rssi>alBest){alBest=l.rssi;$("al-best").textContent=alBest}
+    const p=Math.max(0,Math.min(100,(l.rssi+100)*1.6));$("al-bar").style.width=p+"%";$("al-bar").style.background=col(l.rssi);$("al-rssi").style.color=col(l.rssi);beep(l.rssi)}
+  else{$("al-rssi").textContent="—";$("al-rssi").style.color="";$("al-bar").style.width="0"}}catch(e){$("al-st").textContent=t("Nœud injoignable…")}}
+function alOpen(){$("al").style.display="flex";alTick();alT=setInterval(alTick,500);try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen()}catch(e){}}
+function alClose(){clearInterval(alT);$("al").style.display="none";try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}}
+
+/* ---- ping / traceroute ---- */
+let dgT=null,dgLast=null;
+const DGERR={"unknown host":"Nom inconnu.","DNS timeout":"Pas de réponse du serveur DNS.","no DNS server":"Aucun serveur DNS.","stopped":"Arrêté."};
+function dgShow(){const d=dgLast;if(!d||d.state==="idle"){$("dg_out").textContent="";return}
+  const tr=d.type==="trace",ip=d.ip!=="0.0.0.0"?d.ip:"";let o=[];
+  o.push(tr?t("Traceroute vers")+" "+d.host+(ip&&ip!==d.host?" ("+ip+")":"")+", "+d.count+" max":t("Ping vers")+" "+d.host+(ip&&ip!==d.host?" ("+ip+")":"")+", "+d.size+" "+t("octets"));
+  if(d.state==="resolve")o.push(t("Résolution de")+" "+d.host+"…");
+  d.res.forEach(x=>{const ms=x.ms<0?null:(x.ms<1?"<1":x.ms)+" ms";
+    if(tr)o.push(String(x.n).padStart(2)+"  "+(x.ms<0?"*":x.ip.padEnd(15)+"  "+ms+(x.unr!==undefined?"  !"+t("injoignable"):x.end?"  ← "+t("destination atteinte"):"")));
+    else o.push(x.ms<0?"#"+x.n+"  "+t("délai dépassé"):x.unr!==undefined?"#"+x.n+"  "+x.ip+"  "+t("injoignable"):"#"+x.n+"  "+x.ip+"  ttl="+x.ttl+"  "+ms)});
+  if(d.state==="done"&&!tr){const loss=d.sent?Math.round((d.sent-d.recv)*100/d.sent):0;o.push("","--- "+d.sent+" "+t("paquets envoyés")+", "+d.recv+" "+t("reçus")+", "+loss+" % "+t("perte")+(d.recv?", "+t("min/moy/max")+" = "+d.min+"/"+d.avg+"/"+d.max+" ms":""))}
+  if(d.err)o.push("",t(DGERR[d.err]||d.err));
+  if(d.state==="run"||d.state==="resolve")o.push("…");
+  $("dg_out").textContent=o.join("\n");$("dg_out").scrollTop=1e9}
+async function dgPoll(){try{dgLast=await api("diag");dgShow();if(dgLast.state==="run"||dgLast.state==="resolve")dgT=setTimeout(dgPoll,500)}catch(e){}}
+async function dgRun(k){const h=$("dg_host").value.trim();if(!h)return toast(t("Saisissez une adresse."),"err");
+  const b={type:k,host:h,size:+$("dg_size").value||0};if(k==="ping")b.count=+$("dg_cnt").value||4;
+  clearTimeout(dgT);try{await api("diag",b);dgPoll()}catch(e){bad("dg_host",e.field==="host");toast(e.code===409?t("Un test est déjà en cours."):t("Refusé :")+" "+e.message,"err")}}
+async function dgStop(){try{await api("diag",{type:"stop"});setTimeout(dgPoll,300)}catch(e){}}
+
+/* ---- site survey ---- */
+async function scanStart(){try{await api("scan",{});toast(t("Scan lancé, résultats dans quelques secondes…"));setTimeout(scanLoad,4000);setTimeout(scanLoad,9000)}catch(e){toast(e.message==="scan only in station role"?t("Le scan n'est possible qu'en rôle Station."):e.message,"err")}}
+async function scanLoad(q){try{const r=await api("scan");$("scan").innerHTML=r.bss.length?r.bss.sort((a,b)=>b.signal-a.signal).map(b=>`<tr><td>${esc(b.ssid)||"<i class=hint>"+t("(masqué)")+"</i>"}</td><td class=mono>${esc(b.bssid)}</td><td>${mhz(b.freq)}</td><td>${b.bw} MHz</td><td>${sig(b.signal)}</td><td>${t(b.encrypt?"oui":"non")}</td></tr>`).join(""):`<tr><td colspan=6 class=hint>${t("Aucun résultat")}</td></tr>`;if(r.truncated)$("scan").innerHTML+=`<tr><td colspan=6 class=hint>${t("Liste tronquée (trop de réseaux pour une réponse).")}</td></tr>`}catch(e){if(q!==0)toast(e.message,"err")}}
+
+/* ---- noise ---- */
+async function noiseLoad(q){try{const r=await api("noise"),c=r.chans;
+  $("noise").innerHTML=c.length?c.map(x=>`<tr><td>${mhz(x.freq)}</td><td class=mono>${x.min} dBm</td><td class=mono><b>${x.avg} dBm</b></td><td class=mono>${x.max} dBm</td></tr>`).join(""):`<tr><td colspan=4 class=hint>${t("Pas de mesure disponible (activez l'ACS dans l'onglet Radio, ou lancez une mesure)")}</td></tr>`;
+  if(!c.length){$("g3").innerHTML="";return}const lo=Math.min(...c.map(x=>x.min))-3,hi=Math.max(...c.map(x=>x.max))+3,w=590/c.length,mn=Math.min(...c.map(z=>z.avg));
+  $("g3").innerHTML=axis(lo,hi," dBm")+c.map((x,i)=>{const y=v=>112-((v-lo)/(hi-lo||1))*104,X=5+i*w+w*.2,W=w*.6;
+    return `<rect x="${X}" y="${y(x.max)}" width="${W}" height="${Math.max(1,y(x.min)-y(x.max))}" fill="#223142"/><rect x="${X}" y="${y(x.avg)-1.5}" width="${W}" height="3" fill="${x.avg===mn?"#27c38a":"#2f8cff"}"/><text x="${X}" y="118" style="font-size:9px">${(x.freq/10).toFixed(1)}</text>`}).join("")}catch(e){if(q!==0)toast(e.message,"err")}}
+async function noiseStart(){if(!confirm(t("La mesure balaie les canaux de la liste : la liaison radio est coupée quelques secondes et le pont peut changer de canal. Continuer ?")))return;
+  try{await api("noise",{});toast(t("Mesure en cours…"));setTimeout(noiseLoad,6000)}catch(e){toast(e.message,"err")}}
+
+/* ---- group configuration ---- */
+function grCopy(){if(!cfg)return;$("gr_ssid").value=cfg.radio.ssid;$("gr_key").value=cfg.radio.key;$("gr_chan").value=cfg.radio.chan_list.map(x=>(x/10).toFixed(1)).join(", ");$("gr_bw").value=cfg.radio.bss_bw;$("gr_pwr").value=cfg.radio.tx_power;$("gr_ack").value=cfg.radio.ack_tmo}
+async function grPush(){const ips=[...document.querySelectorAll(".ndc:checked")].map(e=>e.value),self=$("gr_self").checked;
+  const chan=$("gr_chan").value.split(/[,;\s]+/).filter(x=>x).map(x=>Math.round(parseFloat(x.replace(",","."))*10)),key=$("gr_key").value.trim().toLowerCase();
+  if(!$("gr_ssid").value||!/^[0-9a-f]{64}$/.test(key)||!chan.length||chan.some(isNaN))return toast(t("SSID, clé (64 hex) et fréquences sont requis."),"err");
+  if(!ips.length&&!self)return toast(t("Cochez au moins un nœud."),"err");
+  const radio={ssid:$("gr_ssid").value,encrypt:true,key:key,chan_list:chan,freq_start:0,freq_end:0,bss_bw:+$("gr_bw").value,tx_power:+$("gr_pwr").value,ack_tmo:+$("gr_ack").value||0};
+  if(!confirm(t("Appliquer à")+" "+(ips.length+(self?1:0))+" "+t("nœud(s) ? Ils vont redémarrer.")))return;
+  const show=res=>$("gr_res").innerHTML=res.map(x=>`<tr><td>${esc(x.ip)}</td><td>${x.code===0?t("en attente"):x.code===1?t("en cours…"):x.code===200?"<span class=okc>"+t("appliqué")+"</span>":x.code===401?"<span class=err>"+t("mot de passe différent")+"</span>":x.code===-1?"<span class=err>"+t("pas de réponse")+"</span>":"<span class=err>"+t("erreur")+" "+x.code+"</span>"}</td></tr>`).join("");
+  try{if(ips.length){await api("group",{targets:ips,radio:radio});
+      for(let k=0;k<40;k++){await new Promise(r=>setTimeout(r,800));const g=await api("group");show(g.results);if(!g.busy)break}}
+    if(self){await api("radio",radio);waitBack(t("Redémarrage de ce nœud…"))}}catch(e){toast(e.message,"err")}}
+
+setLang(L);loadHist();loadCfg();setTimeout(loadNodes,300);
+setInterval(()=>{if(cur==="st"||cur==="sy")loadStatus()},3000);setInterval(()=>{if(cur==="st")loadHist()},15000);setInterval(()=>{if(cur==="st")loadNodes()},30000);
+</script>
+</body>
+</html>

@@ -1,0 +1,151 @@
+--- a/project/main.c
++++ b/project/main.c
+@@ -23,6 +23,9 @@
+ #include "lib/wnb/libwnb.h"
+ #include "lib/xmodem.h"
+ #include "lib/atcmd/libatcmd.h"
++#include "webcfg.h"   /* webcfg: embedded web configurator */
++
++extern void webcfg_sdk_init_lock(void);
+ 
+ 
+ #define WNB_SIGNAL_LED1   PA_9
+@@ -558,8 +561,15 @@
+     wnb_load_cfg(&wnbcfg);
+     ASSERT(wnbcfg.max_sta == WNB_STA_COUNT);
+ 
++    /* webcfg: load the web settings (stored with the system config) */
++    webcfg_sdk_init_lock();
++    webcfg_early_init();
++
+ #if !defined(IGONOR_ROLE_KEY) && !defined(RESET_REPLACE_ROLE_KEY)
+-    if((wnbcfg.role != WNB_STA_ROLE_REPEATER) && (wnbcfg.role != WNB_STA_ROLE_GPMEMB)){
++    /* webcfg: when "force role" is set in the web UI, the role comes from the
++     * saved config and the role pin/switch is ignored */
++    if(!webcfg_role_locked() &&
++       (wnbcfg.role != WNB_STA_ROLE_REPEATER) && (wnbcfg.role != WNB_STA_ROLE_GPMEMB)){
+         wnbcfg.role = gpio_get_val(WNB_ROLE_KEY) ? WNB_STA_ROLE_MASTER : WNB_STA_ROLE_SLAVE;
+         OS_TASK_INIT("role_key", &wnb_rolekey_task, wnb_role_key_task, 0, OS_TASK_PRIORITY_NORMAL, 512);
+     }
+@@ -574,6 +584,9 @@
+     syscfg_save_def();
+     wnb_connect(1);
+ 
++    /* webcfg: start the embedded web server (own IP, port 80) */
++    webcfg_start();
++
+ #ifdef UART_P2P_DEV
+ void uart_p2p_init(void);
+     uart_p2p_init();
+--- a/project/device.c
++++ b/project/device.c
+@@ -344,9 +344,18 @@
+ #endif
+ }
+ 
++/* webcfg: keep the web settings (stored in the tail of sys_cfgs.wnbcfg)
++ * up to date and serialise flash writes coming from several tasks. */
++extern void webcfg_cfg_lock(void);
++extern void webcfg_cfg_unlock(void);
++extern void webcfg_syscfg_presave(void);
++
+ void syscfg_save(void)
+ {
++    webcfg_cfg_lock();
++    webcfg_syscfg_presave();
+     syscfg_write(&sys_cfgs, sizeof(sys_cfgs));
++    webcfg_cfg_unlock();
+ }
+ 
+ #if ERRLOG_SIZE
+--- a/sdk/lib/mac_bus/gmac_bus.c
++++ b/sdk/lib/mac_bus/gmac_bus.c
+@@ -12,6 +12,7 @@
+ #include "hal/dma.h"
+ #include "lib/skb/skb.h"
+ #include "lib/mac_bus.h"
++#include "webcfg.h"   /* webcfg: embedded web configurator */
+ 
+ struct mac_bus_gmac {
+     struct mac_bus              bus;
+@@ -19,12 +20,20 @@
+     struct netdev              *dev;
+ };
+ 
++static struct mac_bus_gmac *s_webcfg_gmac;   /* webcfg: single Ethernet bus */
++
+ static void gmac_bus_input_cb(struct netdev *ndev, void *data, uint32 size)
+ {
+ //    int32 err = -1;
+     struct sk_buff *skb = NULL;
+     struct mac_bus_gmac *gmac_bus = (struct mac_bus_gmac *)ndev->priv_data;
+ 
++    /* webcfg: frames for the web interface stop here (broadcast ARP/DHCP of
++     * interest are copied and still bridged) */
++    if (webcfg_frame_from_wire((const uint8_t *)data, size)) {
++        return;
++    }
++
+     skb = alloc_tx_skb(size + 256 + 32); // 32 bytes prepare for encrypt
+     if (skb) {
+         skb_reserve(skb, 256);
+@@ -40,6 +49,11 @@
+     int32 ret = RET_OK;
+     struct mac_bus_gmac *gmac_bus = container_of(bus, struct mac_bus_gmac, bus);
+ 
++    /* webcfg: frames coming from the radio for the web interface */
++    if (webcfg_frame_from_air((const uint8_t *)buff, (uint32_t)len)) {
++        return RET_OK;
++    }
++
+     ret = os_mutex_lock(&gmac_bus->tx_lock, 500);
+     if (ret) {
+         os_printf("gmac bus write wait tx_lock timeout, ret:%d\r\n", ret);
+@@ -65,11 +79,47 @@
+     gmac_bus->dev = (struct netdev *)dev_get(HG_GMAC_DEVID);
+     ASSERT(gmac_bus->dev);
+     gmac_bus->dev->priv_data = gmac_bus;
++    s_webcfg_gmac = gmac_bus;
+     ret = netdev_open(gmac_bus->dev, (netdev_input_cb)gmac_bus_input_cb);
+     ASSERT(!ret);
+     return &gmac_bus->bus;
+ }
+ 
++/* ---- webcfg helpers ------------------------------------------------------ */
++/* send a frame produced by the web stack on the cable (bypasses the hook) */
++int32 gmac_bus_raw_send(const uint8 *buf, int32 len)
++{
++    int32 ret;
++    struct mac_bus_gmac *gmac_bus = s_webcfg_gmac;
++    if (!gmac_bus || !buf || len <= 0) return RET_ERR;
++    ret = os_mutex_lock(&gmac_bus->tx_lock, 500);
++    if (ret) return RET_ERR;
++    ret = netdev_send_data(gmac_bus->dev, (void *)buf, len);
++    os_mutex_unlock(&gmac_bus->tx_lock);
++    return ret;
++}
++
++/* hand a frame produced by the web stack to the bridge, exactly as if it
++ * had been received on the cable: the bridge sends it over the radio */
++int32 gmac_bus_inject(const uint8 *buf, int32 len)
++{
++    struct sk_buff *skb;
++    struct mac_bus_gmac *gmac_bus = s_webcfg_gmac;
++    if (!gmac_bus || !buf || len <= 0 || !gmac_bus->bus.recv) return RET_ERR;
++    skb = alloc_tx_skb(len + 256 + 32);
++    if (!skb) return RET_ERR;
++    skb_reserve(skb, 256);
++    hw_memcpy(skb->data, buf, len);
++    gmac_bus->bus.recv(&gmac_bus->bus, skb, len);
++    return RET_OK;
++}
++
++/* private pointer given by the bridge at attach time (the bridge instance) */
++void *gmac_bus_priv(void)
++{
++    return s_webcfg_gmac ? s_webcfg_gmac->bus.priv : NULL;
++}
++
+ __init void mac_bus_gmac_detach(struct mac_bus *bus)
+ {
+     ASSERT(bus);
