@@ -1,0 +1,77 @@
+name: build
+
+# Builds the HaLow WNB bridge firmware with the embedded web configurator.
+# Every push, or manually: Actions -> build -> Run workflow.
+# The firmware is attached to the run as the artifact "halow-webcfg".
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # Taixin WNB SDK published by LilyGO (public), pinned
+  SDK_REPO: https://github.com/Xinyuan-LilyGO/T-Halow-P4.git
+  SDK_COMMIT: 2bb0d61a91ef288ac237afa481d6dabf11087031
+  SDK_DIR: sdk/AH-V1.6-SDK/hgSDK-v1.6.4.3-38054-wnb/hgSDK-v1.6.4.3-38054-wnb
+  # C-SKY toolchain (same one RNode_Halow_Firmware builds with), pinned
+  TC_REPO: https://github.com/I-AM-ENGINEER/csky-toolchain.git
+  TC_COMMIT: 45a8113405bb7ff9c56119643c7da8f17348fee2
+  TC_TAR: linux/csky-elfabiv2-tools-x86_64-minilibc-20250328.tar.gz
+  TC_SHA256: ad5c8564ada7fbf77acb952448b03a394d7aafb56c945b2f8698d598076a69f9
+  TEMPLATE_SHA256: 7f3e43ca16f831ed0b3302574273f2697d7f8561b66709456feee8c1d238a36f
+  LIB_SHA256: 47c3cb5479ecd2d02e6390d8560fe3455ebfdaed03bf2a57893072512f55688a
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch Taixin WNB SDK (pinned)
+        run: |
+          git init -q /tmp/lilygo
+          git -C /tmp/lilygo remote add origin "$SDK_REPO"
+          git -C /tmp/lilygo config core.sparseCheckout true
+          echo "AH-V1.6-SDK/hgSDK-v1.6.4.3-38054-wnb/" > /tmp/lilygo/.git/info/sparse-checkout
+          git -C /tmp/lilygo fetch -q --depth 1 --filter=blob:none origin "$SDK_COMMIT"
+          git -C /tmp/lilygo checkout -q FETCH_HEAD
+          mkdir -p sdk && cp -r /tmp/lilygo/AH-V1.6-SDK sdk/
+          echo "$TEMPLATE_SHA256  $SDK_DIR/project/huge-ic-ah_v1.6.4.3-38054_2025.12.12_.bin" | sha256sum -c
+          echo "$LIB_SHA256  $SDK_DIR/sdk/libtxw4002a.a" | sha256sum -c
+
+      - name: Fetch C-SKY toolchain (pinned)
+        run: |
+          git init -q /tmp/tc
+          git -C /tmp/tc remote add origin "$TC_REPO"
+          git -C /tmp/tc fetch -q --depth 1 origin "$TC_COMMIT"
+          git -C /tmp/tc checkout -q FETCH_HEAD
+          echo "$TC_SHA256  /tmp/tc/$TC_TAR" | sha256sum -c
+          mkdir -p tc && tar xzf "/tmp/tc/$TC_TAR" -C tc
+          tc/bin/csky-elfabiv2-gcc --version | head -1
+
+      - name: Packer self-test (rebuilds the official image byte for byte)
+        run: |
+          python3 tools/wnb_pack.py "$SDK_DIR/project/Obj/txw4002a_0x20001000.bin" \
+            --selftest "$SDK_DIR/project/huge-ic-ah_v1.6.4.3-38054_2025.12.12_.bin"
+
+      - name: Host tests (unit tests + JSON fuzz, ASan/UBSan)
+        run: |
+          gcc -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all \
+              tests/test_util.c webcfg/webcfg_util.c -o /tmp/test_util && /tmp/test_util
+          gcc -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all \
+              tests/fuzz_json.c webcfg/webcfg_util.c -o /tmp/fuzz_json && /tmp/fuzz_json
+          make -C tests/hostsim CC=gcc
+
+      - name: Build firmware
+        run: make SDK="$SDK_DIR" CROSS="$PWD/tc/bin/csky-elfabiv2-" -j"$(nproc)"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: halow-webcfg
+          path: |
+            out/halow-webcfg*.bin
+            out/txw4002a.map
+          if-no-files-found: error
