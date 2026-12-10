@@ -1,0 +1,15 @@
+name: Feature request / Demande de fonction
+description: Suggest an improvement / Proposer une amélioration
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What do you need, and why? / De quoi avez-vous besoin, et pourquoi ?
+    validations:
+      required: true
+  - type: markdown
+    attributes:
+      value: |
+        RAM is tight on this chip: features that use little memory are easier to accept.
+        La RAM est limitée sur cette puce : les fonctions peu gourmandes sont plus faciles à intégrer.
