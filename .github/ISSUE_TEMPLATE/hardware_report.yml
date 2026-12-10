@@ -1,0 +1,29 @@
+name: Hardware report / Retour matériel
+description: Tell us if WebCfg works on your bridge / Dites-nous si WebCfg fonctionne sur votre pont
+labels: [hardware]
+body:
+  - type: input
+    id: device
+    attributes:
+      label: Brand and model / Marque et modèle
+    validations:
+      required: true
+  - type: input
+    id: band
+    attributes:
+      label: Frequency band / Bande de fréquences
+      placeholder: 868 MHz / 915 MHz
+  - type: dropdown
+    id: result
+    attributes:
+      label: Result / Résultat
+      options:
+        - Works / Fonctionne
+        - Partly works / Fonctionne en partie
+        - Does not work / Ne fonctionne pas
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes (Ethernet PHY, "bridge SKB pool", photos of the board…) / Remarques
