@@ -1,0 +1,31 @@
+name: Bug report / Signaler un bug
+description: Something does not work as expected / Quelque chose ne fonctionne pas
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: WebCfg version / Version de WebCfg
+      description: System page, "Web interface" / page Système, « Interface web »
+      placeholder: 1.2.1
+    validations:
+      required: true
+  - type: input
+    id: hardware
+    attributes:
+      label: Hardware / Matériel
+      placeholder: Anjielo TXW8301 868 MHz
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened? / Que s'est-il passé ?
+      description: Steps, expected and actual result / étapes, résultat attendu et obtenu
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Screenshots, serial log, /api/status output / Captures, journal série, sortie de /api/status
+      description: Remove passwords and keys / retirez mots de passe et clés
