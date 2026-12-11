@@ -71,10 +71,17 @@ int wc_plat_wire_tx(const uint8_t *frame, uint32_t len)
     return write(s_tap, frame, len) == (ssize_t)len ? 0 : -1;
 }
 
+static int link_down(void)              /* WC_LINK_AT: radio link not up yet */
+{
+    static uint32_t t0;
+    if (!t0) t0 = wc_plat_now_ms() ? wc_plat_now_ms() : 1;
+    return getenv("WC_LINK_AT") && wc_plat_now_ms() - t0 < 1000u * (uint32_t)atoi(getenv("WC_LINK_AT"));
+}
+
 int wc_plat_air_tx(const uint8_t *frame, uint32_t len)
 {
     s_air_frames++;
-    if (s_air < 0) return 0;
+    if (s_air < 0 || link_down()) return 0;
     return sendto(s_air, frame, len, 0, (struct sockaddr *)&s_peer, sizeof(s_peer)) == (ssize_t)len ? 0 : -1;
 }
 
@@ -137,7 +144,7 @@ int wc_plat_status(struct wc_status *st)
     memset(st, 0, sizeof(*st));
     st->valid = 1;
     st->role = s_radio.role;
-    st->state = 6;
+    st->state = link_down() ? 2 : 6;
     st->bss_bw = s_radio.bss_bw;
     st->freq = s_radio.chan_list[0];
     st->rssi = -61;
@@ -272,6 +279,7 @@ static void *air_reader(void *arg)
     uint8_t buf[2048];
     for (;;) {
         ssize_t n = recv(s_air, buf, sizeof(buf), 0);
+        if (link_down()) continue;
         /* simulated bridge: frames from the air go to the cable */
         if (n > 0 && !webcfg_frame_from_air(buf, (uint32_t)n) && s_tap >= 0)
             if (write(s_tap, buf, (size_t)n) < 0) { /* ignore */ }
