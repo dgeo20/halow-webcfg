@@ -315,10 +315,20 @@ struct lmac_sta_info;
 struct lmac_sta_info *lmac_sta_get(uint16 aid, uint8 *mac_addr);
 void lmac_sta_put(struct lmac_sta_info *sta);
 #define LSI_ADDR    111
+/* DWARF 2 bit offsets count from the MSB: the first field of each byte is
+ * its low nibble (GCC, little endian), checked against a real bridge */
 #define LSI_MCS     169     /* recommended_mcs:4 (low), tx_mcs:4 (high)        */
-#define LSI_BW      171     /* tx_bw:4 (high), tx_bw_instant:4 (low)           */
+#define LSI_BW      171     /* tx_bw:4 (low), tx_bw_instant:4 (high)           */
 #define LSI_SNR     175     /* int8 tx_snr                                     */
-#define LSI_RX      178     /* rx_mcs:4 (high), rx_bw:4 (low)                  */
+#define LSI_RX      178     /* rx_mcs:4 (low), rx_bw:4 (high)                  */
+
+/* widths use the S1G SIG encoding (0 = 2 MHz, 1 = 4, 2 = 8); in a 1 MHz BSS
+ * every PPDU is 1 MHz. Returns MHz, 0 if unknown. */
+static uint8 lsi_bw_mhz(uint8 v)
+{
+    if (wnbcfg.bss_bw == 1) return 1;
+    return v <= 2 ? (uint8)(2u << v) : 0;
+}
 
 static void sta_link_info(struct wc_sta_status *o)
 {
@@ -329,9 +339,9 @@ static void sta_link_info(struct wc_sta_status *o)
     const uint8 *b = (const uint8 *)ls;
     if (os_memcmp(b + LSI_ADDR, mac, 6) == 0) {
         o->tx_mcs = b[LSI_MCS] >> 4;
-        o->tx_bw  = b[LSI_BW] >> 4;
-        o->rx_mcs = b[LSI_RX] >> 4;
-        o->rx_bw  = b[LSI_RX] & 0x0f;
+        o->tx_bw  = lsi_bw_mhz(b[LSI_BW] & 0x0f);
+        o->rx_mcs = b[LSI_RX] & 0x0f;
+        o->rx_bw  = lsi_bw_mhz(b[LSI_RX] >> 4);
         o->snr    = (int8)b[LSI_SNR];
         o->link_ok = 1;
     }

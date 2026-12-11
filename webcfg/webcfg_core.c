@@ -598,6 +598,18 @@ static void upt_poll(void)
     s_upt_last = now ? now : 1;
     memset(&st, 0, sizeof(st));
     if (wc_plat_status(&st) != 0) return;
+
+    /* A station that booted before its radio link came up sits on its fallback
+     * address; lwIP retries DHCP only every 60 s. Restart DHCP as soon as the
+     * link is up so the node gets its real address within seconds. */
+    static uint8_t link_was;
+    uint8_t link = (st.state == 6);                  /* WNB_STATE_CONNECTED */
+    if (link && !link_was && s_fallback && g_wc_store.ip_mode == WC_IP_DHCP) {
+        wc_plat_log("webcfg: radio link up, retrying DHCP\r\n");
+        dhcp_start(&s_nif);                          /* keeps the fallback until a lease */
+    }
+    link_was = link;
+
     for (int i = 0; i < WC_MAX_STA; i++) {           /* forget departed stations */
         if (!s_upt[i].used) continue;
         int found = 0;

@@ -15,7 +15,7 @@
 extern "C" {
 #endif
 
-#define WEBCFG_VERSION      "1.2.5"
+#define WEBCFG_VERSION      "1.2.6"
 #define WEBCFG_HTTP_PORT    80
 #define WEBCFG_DISC_PORT    48555   /* node answers discovery requests here  */
 #define WEBCFG_DISC_REPLY   48556   /* requests and replies are sent here    */
