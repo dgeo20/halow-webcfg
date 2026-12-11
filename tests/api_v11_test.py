@@ -21,6 +21,11 @@ check(st == 200 and len(a["links"]) == 2 and "rssi" in a["links"][0], "align: li
 st, s = req("GET", A, "/api/status")
 check(st == 200 and "temp" in s and 40 <= s["temp"] <= 44, f"status temperature {s.get('temp')}")
 check(s["radio"]["connected"] is True, "status connected flag")
+u0 = [x.get("uptime_s") for x in s["stations"]]
+time.sleep(2.2)
+_, s2 = req("GET", A, "/api/status")
+u1 = [x.get("uptime_s") for x in s2["stations"]]
+check(all(isinstance(v, int) for v in u0 + u1) and all(b >= a + 1 for a, b in zip(u0, u1)), f"station connection time {u0} -> {u1}")
 time.sleep(6)
 st, h = req("GET", A, "/api/history")
 raw = base64.b64decode(h["data"])
@@ -51,6 +56,13 @@ st, r = req("POST", A, "/api/radio", {"mcast_mcs": 1, "mcast_bw": 2, "mcast_dup"
 st2, c = req("GET", A, "/api/config")
 cr = c["radio"]
 check(st == 200 and cr["mcast_mcs"] == 1 and cr["mcast_bw"] == 2 and cr["mcast_dup"] == 2 and cr["mcast_clearch"] and not cr["mcast_to_ucast"] and cr["only_paired"], "multicast settings saved")
+check(s["stations"][0].get("tx_mcs") == 7 and s["stations"][0].get("snr") == 31 and s["radio"].get("agg_now") == 8, "station MCS / SNR and aggregation in status")
+st, _ = req("POST", A, "/api/radio", {"agg_cnt": 16, "apply": False})
+_, c = req("GET", A, "/api/config")
+check(st == 200 and c["radio"]["agg_cnt"] == 16, "aggregation saved")
+st, r = req("POST", A, "/api/radio", {"agg_cnt": 65})
+check(st == 400 and r.get("field") == "agg_cnt", "aggregation out of range refused")
+req("POST", A, "/api/radio", {"agg_cnt": 0, "apply": False})
 st, _ = req("POST", A, "/api/radio", {"ack_tmo": 55, "apply": False})
 _, c = req("GET", A, "/api/config")
 check(st == 200 and c["radio"]["ack_tmo"] == 55, "extra ACK timeout saved")
@@ -58,6 +70,12 @@ for bad, f in [({"ack_tmo": 1001}, "ack_tmo"), ({"mcast_bw": 3}, "mcast_bw"), ({
     st, r = req("POST", A, "/api/radio", bad)
     check(st == 400 and r.get("field") == f, f"reject {bad}")
 
+st, _ = req("POST", A, "/api/system", {"key_mode": 1})
+_, c = req("GET", A, "/api/config")
+check(st == 200 and c["system"]["key_mode"] == 1, "pair button: reset only")
+st, r = req("POST", A, "/api/system", {"key_mode": 3})
+check(st == 400 and r.get("field") == "key_mode", "pair button: invalid mode refused")
+req("POST", A, "/api/system", {"key_mode": 0})
 print("== group push A -> B over simulated radio")
 st, n = req("GET", A, "/api/nodes")
 check(any(x["ip"] == B for x in n["nodes"]), "B discovered by A")
