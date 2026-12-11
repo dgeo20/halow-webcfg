@@ -115,12 +115,30 @@ Management network settings are applied live.
 
 ## Regulations (Europe, 863–868 MHz)
 
-The SRD band is only 5 MHz wide: use **1 or 2 MHz** channels, e.g. **866.0 MHz / 2 MHz**.
-Radiated power is limited to **25 mW (14 dBm) ERP, antenna included**. The interface warns
-about channels outside the band and power above 14 dBm, but **you are responsible for
-complying with the rules of your country**.
+In the EU, HaLow falls under the "wideband data transmission" entry of CEPT ERC/REC 70‑03
+(Annex 3, band a1; EU decision 2022/180, band 84): **863–868 MHz, 25 mW (14 dBm) ERP,
+occupied bandwidth above 600 kHz and up to 1 MHz**, duty cycle up to **10 % for access
+points and 2.8 % for other devices**, with polite spectrum access. That means
+**1 MHz channels** (863.5, 864.5, 865.5, 866.5, 867.5 MHz). Taixin's own channel plan for
+"EU" uses the same five channels, and only 866.0 MHz for 2 MHz.
+
+> ⚠️ **1 MHz channels do not work on the bridges tested so far** (Anjielo TXW8301 868 MHz,
+> Taixin SDK v1.6.4.3): see [Known limitations](#known-limitations). Wider channels (2 MHz
+> and more) are outside the wideband entry above. Neither the radio stack nor this firmware
+> limits the duty cycle.
+
+The interface warns about channels outside 863–868 MHz and power above 14 dBm, but
+**you are responsible for complying with the rules of your country**. This is not legal advice.
 
 ---
+
+## Known limitations
+
+- **1 MHz channel width does not work** on the bridges tested so far (Anjielo TXW8301
+  868 MHz, Taixin SDK v1.6.4.3), even on the 0.5 MHz grid with primary channel 0.
+  2 MHz and 8 MHz work. The cause is not known yet; reports from other hardware are
+  welcome (Hardware report issue). As MCS10 only exists in 1 MHz, it cannot be used either.
+- 4 MHz has not been tested on real hardware.
 
 ## Limits
 

@@ -118,12 +118,33 @@ Les réglages réseau de l'interface d'administration sont appliqués à chaud.
 
 ## Réglementation (Europe, 863–868 MHz)
 
-La bande SRD ne fait que 5 MHz : utilisez des canaux de **1 ou 2 MHz**, par exemple
-**866,0 MHz / 2 MHz**. La puissance rayonnée est limitée à **25 mW (14 dBm) PAR, antenne
-comprise**. L'interface signale les canaux hors bande et une puissance supérieure à 14 dBm,
-mais **le respect de la réglementation de votre pays reste de votre responsabilité**.
+Dans l'UE, le HaLow relève de la catégorie « transmission de données large bande » de la
+recommandation CEPT ERC/REC 70‑03 (annexe 3, bande a1 ; décision UE 2022/180, bande 84) :
+**863–868 MHz, 25 mW (14 dBm) PAR, largeur occupée de plus de 600 kHz et d'au plus 1 MHz**,
+cycle d'utilisation d'au plus **10 % pour les points d'accès et 2,8 % pour les autres
+appareils**, avec accès poli au spectre. Cela correspond à des **canaux de 1 MHz**
+(863,5, 864,5, 865,5, 866,5, 867,5 MHz). Le plan de canaux « EU » de Taixin utilise ces
+mêmes cinq canaux, et seulement 866,0 MHz en 2 MHz.
+
+> ⚠️ **Les canaux de 1 MHz ne fonctionnent pas sur les ponts testés jusqu'ici** (Anjielo
+> TXW8301 868 MHz, SDK Taixin v1.6.4.3) : voir [Limitations connues](#limitations-connues).
+> Les canaux plus larges (2 MHz et plus) sortent de la catégorie ci-dessus. Ni la pile
+> radio ni ce firmware ne limitent le cycle d'utilisation.
+
+L'interface signale les canaux hors de 863–868 MHz et une puissance supérieure à 14 dBm,
+mais **le respect de la réglementation de votre pays reste de votre responsabilité**. Ceci
+n'est pas un avis juridique.
 
 ---
+
+## Limitations connues
+
+- **La largeur de canal de 1 MHz ne fonctionne pas** sur les ponts testés jusqu'ici
+  (Anjielo TXW8301 868 MHz, SDK Taixin v1.6.4.3), même sur la grille en ,5 MHz avec le
+  canal primaire à 0. Le 2 MHz et le 8 MHz fonctionnent. La cause n'est pas encore connue ;
+  les retours sur d'autres matériels sont les bienvenus (ticket « Hardware report »).
+  Le MCS10 n'existant qu'en 1 MHz, il est inutilisable lui aussi.
+- Le 4 MHz n'a pas été testé sur du vrai matériel.
 
 ## Limites
 
