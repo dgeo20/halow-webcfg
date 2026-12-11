@@ -79,7 +79,7 @@ td button{padding:3px 9px;font-size:12px}
 </div>
 <div class="card"><h2>Topologie</h2><svg id="topo" viewBox="0 0 640 130" width="100%" style="max-height:190px"></svg></div>
 <div class="card"><h2><span id="st-title">Stations associées</span> <span id="st-cnt"></span></h2>
-<table><thead><tr><th>Nom</th><th>MAC</th><th>Signal</th><th>EVM</th><th>IP</th><th>Dernier paquet</th><th></th></tr></thead><tbody id="st-sta"></tbody></table></div>
+<table><thead><tr><th>Nom</th><th>MAC</th><th>Signal</th><th>EVM</th><th>Débit radio</th><th>IP</th><th>Connecté depuis</th><th>Dernier paquet</th><th></th></tr></thead><tbody id="st-sta"></tbody></table></div>
 <div class="card"><h2>Historique de la liaison (15 min)</h2>
 <div class="lg"><span><i style="background:var(--ac)"></i>Signal (dBm)</span><span><i style="background:var(--wa)"></i>EVM (dB)</span></div>
 <svg class="gr" id="g1" viewBox="0 0 600 120" preserveAspectRatio="none"></svg>
@@ -177,6 +177,7 @@ td button{padding:3px 9px;font-size:12px}
 </div>
 <div class="row">
 <label><span>Délai ACK supplémentaire (µs)</span><input id="ack_tmo" type="number" min="0" max="1000"></label>
+<label><span>Agrégation : trames par envoi (0 = défaut) <b id="agg_now" class="hint"></b></span><input id="agg_cnt" type="number" min="0" max="64"></label>
 <label><span>Distance de la liaison (km)</span><input id="ack_km" type="number" min="0" max="100" step="0.1" placeholder="5"></label>
 </div>
 <div class="btns" style="margin-top:0"><button onclick="ackCalc()">Calculer depuis la distance</button></div>
@@ -267,6 +268,11 @@ td button{padding:3px 9px;font-size:12px}
 <label><span>Confirmation</span><input id="pw_new2" type="password" autocomplete="new-password"></label>
 </div>
 <div class="btns"><button class="pri" onclick="savePw()">Changer le mot de passe</button></div>
+</div>
+<div class="card"><h2>Bouton Pair du boîtier</h2>
+<div class="row"><label><span>Fonction</span><select id="key_mode"><option value="0">Appairage, et réinitialisation si maintenu 15 s</option><option value="1">Réinitialisation seulement (maintenu 10 s)</option><option value="2">Désactivé</option></select></label></div>
+<p class="hint">Désactivé : en cas de mot de passe perdu, seule une commande série ou une sonde de programmation permettra de réinitialiser le pont.</p>
+<div class="btns"><button onclick="saveKey()">Enregistrer</button></div>
 </div>
 <div class="card"><h2>Maintenance</h2>
 <div class="grid" id="sy-info"></div>
@@ -368,7 +374,8 @@ const EN={"Tableau de bord":"Dashboard","Sans fil":"Wireless","Réseau":"Network
 "Appliquer à":"Apply to","nœud(s) ? Ils vont redémarrer.":"node(s)? They will reboot.","en attente":"pending","en cours…":"in progress…","appliqué":"applied","mot de passe différent":"different password",
 "pas de réponse":"no answer","erreur":"error","Redémarrage de ce nœud…":"Rebooting this node…","Ping vers":"PING","Traceroute vers":"TRACEROUTE to","octets":"bytes","Résolution de":"Resolving",
 "délai dépassé":"timeout","injoignable":"unreachable","paquets envoyés":"packets sent","reçus":"received","perte":"loss","Arrêté.":"Stopped.","Un test est déjà en cours.":"A test is already running.",
-"Nom inconnu.":"Unknown host.","Pas de réponse du serveur DNS.":"No answer from the DNS server.","Aucun serveur DNS.":"No DNS server.","Saisissez une adresse.":"Enter an address.","destination atteinte":"destination reached","min/moy/max":"min/avg/max","Délai ACK supplémentaire (µs)":"Extra ACK timeout (µs)","Distance de la liaison (km)":"Link distance (km)","Calculer depuis la distance":"Compute from distance","Distance invalide.":"Invalid distance.",
+"Nom inconnu.":"Unknown host.","Pas de réponse du serveur DNS.":"No answer from the DNS server.","Aucun serveur DNS.":"No DNS server.","Saisissez une adresse.":"Enter an address.","destination atteinte":"destination reached","min/moy/max":"min/avg/max","Débit radio":"Radio rate","Émission vers cette station":"Sending to this station","Réception depuis cette station":"Receiving from this station","Agrégation : trames par envoi (0 = défaut)":"Aggregation: frames per transmission (0 = default)","en service :":"in use:","Bouton Pair du boîtier":"Device Pair button","Fonction":"Function","Appairage, et réinitialisation si maintenu 15 s":"Pairing, and factory reset when held 15 s","Réinitialisation seulement (maintenu 10 s)":"Factory reset only (held 10 s)","Désactivé":"Disabled","Enregistrer":"Save","Enregistré.":"Saved.",
+"Désactivé : en cas de mot de passe perdu, seule une commande série ou une sonde de programmation permettra de réinitialiser le pont.":"Disabled: if the password is lost, only a serial command or a programming probe will be able to reset the bridge.","Connecté depuis":"Connected for","Délai ACK supplémentaire (µs)":"Extra ACK timeout (µs)","Distance de la liaison (km)":"Link distance (km)","Calculer depuis la distance":"Compute from distance","Distance invalide.":"Invalid distance.",
 "Sur une longue liaison, l'accusé de réception (ACK) revient tard (environ 6,7 µs aller-retour par km) : sans marge, l'émetteur retransmet inutilement et le débit s'effondre. Mettez la même valeur aux deux extrémités (configuration de groupe possible). 0 pour une liaison courte. Équivalent de AT+ACKTMO.":"On a long link the acknowledgement (ACK) comes back late (about 6.7 µs round trip per km): without margin, the sender retransmits for nothing and throughput collapses. Use the same value on both ends (group configuration works). 0 for a short link. Same as AT+ACKTMO.","LAN":"LAN","j":"d"};
 let L="fr";try{L=localStorage.getItem("lang")||(/^fr/i.test(navigator.language)?"fr":"en")}catch(e){}
 function t(s){return L==="en"&&EN[s]!==undefined?EN[s]:s}
@@ -406,12 +413,17 @@ async function api(path,body){
   return j}
 function kv(el,items){$(el).innerHTML=items.map(([k,v])=>`<div class="kv"><span>${esc(t(k))}</span><b>${v}</b></div>`).join("")}
 function mhz(x){return (x/10).toFixed(1)+" MHz"}
-function dur(s){const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);return (d?d+" "+t("j")+" ":"")+(h||d?h+" h ":"")+m+" min"}
+function dur(s){const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);return s<60?s+" s":(d?d+" "+t("j")+" ":"")+(h||d?h+" h ":"")+m+" min"}
 function ko(b){return (b/1024).toFixed(b<10240?1:0)+(L==="en"?" KB":" Ko")}
 function col(r){return r>-65?"var(--ok)":r>-80?"var(--wa)":"var(--er)"}
 function hexc(r){return r>-65?"#27c38a":r>-80?"#f0a430":"#ef5b5b"}
 function gauge(u,tot,w=70,e=90){if(!tot)return "—";const p=Math.round(u*100/tot),c=p<w?"var(--ok)":p<e?"var(--wa)":"var(--er)";return `${ko(u)} / ${ko(tot)} (${p} %)<span class="bar"><i style="width:${p}%;background:${c}"></i></span>`}
 function sig(r){if(!r)return "—";const n=r>-60?4:r>-70?3:r>-80?2:1,c=col(r);return `<span class=mono>${r} dBm</span><span class="sb">${[4,7,10,12].map((h,i)=>`<i style="height:${h}px${i<n?";background:"+c:""}"></i>`).join("")}</span>`}
+/* 802.11ah PHY rate, 1 spatial stream, long guard interval, Mb/s */
+const PHY={1:[.3,.6,.9,1.2,1.8,2.4,2.7,3,3.6,4,.15],2:[.65,1.3,1.95,2.6,3.9,5.2,5.85,6.5,7.8],4:[1.35,2.7,4.05,5.4,8.1,10.8,12.15,13.5,16.2,18],8:[2.925,5.85,8.775,11.7,17.55,23.4,26.325,29.25,35.1,39]};
+function phy(m,b){const r=(PHY[b]||[])[m];return r?" ≈ "+(r<10?r.toFixed(1):Math.round(r))+" Mb/s":""}
+function rate(x){if(x.tx_mcs===undefined)return "—";const bw=v=>[1,2,4,8].includes(v)?v+" MHz":"bw "+v;
+  return `<span class=mono title="${esc(t("Émission vers cette station"))}">↑ MCS${x.tx_mcs} · ${bw(x.tx_bw)}${phy(x.tx_mcs,x.tx_bw)}</span><br><span class="mono hint" title="${esc(t("Réception depuis cette station"))}">↓ MCS${x.rx_mcs} · ${bw(x.rx_bw)} · SNR ${x.snr} dB</span>`}
 function bad(el,on){const e=$(el);if(e)e.style.borderColor=on?"var(--er)":""}
 function nodeName(mac){const n=nodes.find(x=>x.mac===mac);return n?n.name:""}
 
@@ -445,8 +457,9 @@ async function loadStatus(){
     kv("st-node",[["Nom",esc(s.node.name)],["Adresse IP",esc(s.net.ip)+" <span class=hint>("+t(s.net.mode==="static"?"statique":s.net.fallback?"secours":"DHCP")+")</span>"],["MAC",`<span class=mono>${esc(s.node.mac)}</span>`],["Firmware",esc(s.node.fw)+" · web "+esc(s.node.version)]]);
     kv("st-radio",r.valid?[["Rôle",esc(t(ROLES[r.role]||r.role))],["État",`<span class="${r.connected?"okc":"warn"}">${esc(t(STATES[r.state]||r.state))}</span>`],["Fréquence",r.freq?mhz(r.freq):"—"],["Largeur",r.bw?r.bw+" MHz":"—"],[sta?"Signal":"Signal (meilleure station)",br!==null?sig(br):"—"],["EVM",r.connected&&best?best.evm+" dB":"—"],["Température",s.temp!==undefined?s.temp+" °C":"—"]]:[["Radio","<span class=err>"+t("pont non initialisé")+"</span>"]]);
     $("st-title").textContent=t(sta?"Point d'accès":"Stations associées");
+    $("agg_now").textContent=r.agg_now!==undefined?"("+t("en service :")+" "+r.agg_now+")":"";
     $("st-cnt").textContent="("+s.stations.length+")";
-    $("st-sta").innerHTML=s.stations.length?s.stations.map(x=>`<tr><td>${esc(nodeName(x.mac)||"—")}</td><td class=mono>${esc(x.mac)}</td><td>${sig(x.rssi)}</td><td class=mono>${x.evm} dB</td><td>${x.ip==="0.0.0.0"?"—":`<a href="http://${esc(x.ip)}/" target=_blank>${esc(x.ip)}</a>`}</td><td>${x.last_rx_ms<1e6?(x.last_rx_ms/1000).toFixed(1)+" s":"—"}</td><td>${sta?"":`<button onclick="staAct('${esc(x.mac)}','disconnect')">${t("Déconnecter")}</button> <button class=dan onclick="staAct('${esc(x.mac)}','unpair')">${t("Désappairer")}</button>`}</td></tr>`).join(""):`<tr><td colspan=7 class=hint>${t(sta?"Non connecté":"Aucune station")}</td></tr>`;
+    $("st-sta").innerHTML=s.stations.length?s.stations.map(x=>`<tr><td>${esc(nodeName(x.mac)||"—")}</td><td class=mono>${esc(x.mac)}</td><td>${sig(x.rssi)}</td><td class=mono>${x.evm} dB</td><td>${rate(x)}</td><td>${x.ip==="0.0.0.0"?"—":`<a href="http://${esc(x.ip)}/" target=_blank>${esc(x.ip)}</a>`}</td><td>${x.uptime_s!==undefined?dur(x.uptime_s):"—"}</td><td>${x.last_rx_ms<1e6?(x.last_rx_ms/1000).toFixed(1)+" s":"—"}</td><td>${sta?"":`<button onclick="staAct('${esc(x.mac)}','disconnect')">${t("Déconnecter")}</button> <button class=dan onclick="staAct('${esc(x.mac)}','unpair')">${t("Désappairer")}</button>`}</td></tr>`).join(""):`<tr><td colspan=9 class=hint>${t(sta?"Non connecté":"Aucune station")}</td></tr>`;
     $("st-memc").classList.toggle("hid",!m);
     if(m)kv("st-mem",[["Firmware (code + données)",ko(m.fw_static)],["Tampon radio RX (fixe)",ko(m.rxbuf)],["RAM totale utilisée",ko(m.ram_total)],
       ["Tas système",gauge(m.heap_total-m.heap_free,m.heap_total,85,95)],["Tas système : pic",gauge(m.heap_total-m.heap_min_free,m.heap_total,85,95)],
@@ -456,7 +469,7 @@ async function loadStatus(){
   }catch(e){$("hst").className="pill off";$("hst").textContent=t("Hors ligne")}}
 
 function fillCfg(c){cfg=c;const r=c.radio,n=c.network;
-  $("role").value=r.role;$("country").value=r.country;$("role_lock").checked=c.system.role_lock;
+  $("role").value=r.role;$("country").value=r.country;$("role_lock").checked=c.system.role_lock;$("key_mode").value=c.system.key_mode||0;
   $("ssid").value=r.ssid;$("max_sta").value=r.max_sta;$("ap_hide").checked=r.ap_hide;$("isolation").checked=r.isolation;$("roaming").checked=r.roaming;
   $("encrypt").checked=r.encrypt;$("key").value=r.key;$("key").type="password";
   $("r_ssid").value=r.r_ssid;$("r_encrypt").checked=r.r_encrypt;$("r_key").value=r.r_key;$("r_key").type="password";
@@ -468,7 +481,7 @@ function fillCfg(c){cfg=c;const r=c.radio,n=c.network;
   $("only_paired").checked=r.only_paired;
   $("paired").innerHTML=r.paired.length?r.paired.map(m=>`<tr><td><span class=mono>${esc(m)}</span> <span class=hint>${esc(nodeName(m))}</span></td><td><button class=dan onclick="staAct('${esc(m)}','unpair')">${t("Retirer")}</button></td></tr>`).join(""):`<tr><td class=hint colspan=2>${t("Aucune")}</td></tr>`;
   $("mcast_mcs").value=r.mcast_mcs;$("mcast_bw").value=r.mcast_bw;$("mcast_dup").value=r.mcast_dup;$("mcast_clearch").checked=r.mcast_clearch;$("mcast_to_ucast").checked=r.mcast_to_ucast;
-  $("beacon_int").value=r.beacon_int;$("dtim").value=r.dtim;$("heartbeat_int").value=r.heartbeat_int;$("ack_tmo").value=r.ack_tmo;$("bss_max_idle").value=r.bss_max_idle;
+  $("beacon_int").value=r.beacon_int;$("dtim").value=r.dtim;$("heartbeat_int").value=r.heartbeat_int;$("ack_tmo").value=r.ack_tmo;$("agg_cnt").value=r.agg_cnt;$("bss_max_idle").value=r.bss_max_idle;
   $("name").value=n.name;$("ip_mode").value=n.ip_mode;$("ip").value=n.ip;$("mask").value=n.mask;$("gw").value=n.gw;$("dns").value=n.dns||"0.0.0.0";$("fb_ip").value=n.fb_ip;$("fb_mask").value=n.fb_mask;
   ui()}
 async function loadCfg(){try{fillCfg(await api("config"))}catch(e){toast(t("Lecture de la configuration impossible :")+" "+e.message,"err")}}
@@ -476,6 +489,7 @@ async function loadCfg(){try{fillCfg(await api("config"))}catch(e){toast(t("Lect
 function freqs(){if($("fmode").value==="range"){const a=Math.round(parseFloat($("freq_start").value)*10),b=Math.round(parseFloat($("freq_end").value)*10);return {range:[a,b],list:[]}}
   const l=$("chan_list").value.split(/[,;\s]+/).filter(x=>x).map(x=>Math.round(parseFloat(x.replace(",","."))*10));return {list:l}}
 function ui(){
+  const pb=+$("bss_bw").value;$("pri_chan").max=pb-1;if(+$("pri_chan").value>pb-1)$("pri_chan").value=0;
   $("rep-card").classList.toggle("hid",$("role").value!=="3");
   $("f-list").classList.toggle("hid",$("fmode").value!=="list");$("f-range").classList.toggle("hid",$("fmode").value!=="range");
   $("ipst").style.opacity=$("ip_mode").value==="static"?1:.45;
@@ -507,7 +521,7 @@ async function saveRadio(){
   const f=freqs(),b={role:+$("role").value,country:$("country").value.trim().toUpperCase(),ssid:$("ssid").value,
     ap_hide:$("ap_hide").checked,isolation:$("isolation").checked,roaming:$("roaming").checked,encrypt:$("encrypt").checked,
     bss_bw:+$("bss_bw").value,pri_chan:+$("pri_chan").value,acs:$("acs").checked,tx_power:+$("tx_power").value,tx_mcs:+$("tx_mcs").value,
-    super_pwr:$("super_pwr").checked,beacon_int:+$("beacon_int").value,dtim:+$("dtim").value,heartbeat_int:+$("heartbeat_int").value,ack_tmo:+$("ack_tmo").value,bss_max_idle:+$("bss_max_idle").value,
+    super_pwr:$("super_pwr").checked,beacon_int:+$("beacon_int").value,dtim:+$("dtim").value,heartbeat_int:+$("heartbeat_int").value,ack_tmo:+$("ack_tmo").value,agg_cnt:+$("agg_cnt").value,bss_max_idle:+$("bss_max_idle").value,
     r_ssid:$("r_ssid").value,r_encrypt:$("r_encrypt").checked,only_paired:$("only_paired").checked,
     mcast_mcs:+$("mcast_mcs").value,mcast_bw:+$("mcast_bw").value,mcast_dup:+$("mcast_dup").value,mcast_clearch:$("mcast_clearch").checked,mcast_to_ucast:$("mcast_to_ucast").checked};
   if(f.range){b.freq_start=f.range[0];b.freq_end=f.range[1];b.chan_list=[]}else{b.chan_list=f.list;b.freq_start=0;b.freq_end=0}
@@ -538,6 +552,7 @@ async function loadNodes(){try{const r=await api("nodes");nodes=r.nodes;
 async function savePw(){const a=$("pw_new").value;if(a.length<6)return toast(t("6 caractères minimum."),"err");if(a!==$("pw_new2").value)return toast(t("Les deux saisies diffèrent."),"err");
   try{await api("password",{old:$("pw_old").value,new:a});toast(t("Mot de passe changé. Le navigateur va vous le redemander."));["pw_old","pw_new","pw_new2"].forEach(i=>$(i).value="");setTimeout(()=>location.reload(),1500)}
   catch(e){toast(e.message==="current password is wrong"?t("Mot de passe actuel incorrect."):e.message,"err")}}
+async function saveKey(){try{await api("system",{key_mode:+$("key_mode").value});toast(t("Enregistré."));loadCfg()}catch(e){toast(e.message,"err")}}
 async function reboot(){if(!confirm(t("Redémarrer le pont ?")))return;try{await api("reboot",{});waitBack(t("Redémarrage…"))}catch(e){toast(e.message,"err")}}
 async function factory(){const v=prompt(t("Tapez RESET pour effacer toute la configuration du pont :"));if(v!=="RESET")return;
   try{await api("factory",{confirm:"RESET"});waitBack(t("Réinitialisation… Le nœud reviendra en DHCP, mot de passe admin."))}catch(e){toast(e.message,"err")}}
