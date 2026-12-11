@@ -3,6 +3,21 @@
 🇬🇧 All notable changes. Each entry is in English, then in French.
 🇫🇷 Les changements notables. Chaque entrée est en anglais, puis en français.
 
+## 1.2.6 — 2026-12-11
+
+**EN**
+- Radio rate: fixed the received MCS (its nibbles were swapped) and the width decoding
+  (S1G SIG encoding: 0 = 2 MHz, 1 = 4 MHz, 2 = 8 MHz), checked on a real bridge.
+- A station that fell back to 192.168.200.x because its radio link was not up yet now
+  retries DHCP as soon as the link comes up, instead of waiting up to 60 s.
+
+**FR**
+- Débit radio : correction du MCS reçu (moitiés d'octet inversées) et du décodage de la
+  largeur (codage SIG S1G : 0 = 2 MHz, 1 = 4 MHz, 2 = 8 MHz), vérifié sur un vrai pont.
+- Une station passée sur son adresse de secours 192.168.200.x parce que sa liaison radio
+  n'était pas encore établie relance le DHCP dès que la liaison monte, au lieu d'attendre
+  jusqu'à 60 s.
+
 ## 1.2.5 — 2026-12-11
 
 **EN**
