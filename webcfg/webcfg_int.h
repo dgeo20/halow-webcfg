@@ -94,7 +94,9 @@ void wc_diag_poll(void);
 const struct wc_diag *wc_diag_state(void);
 void wc_diag_dns_server(uint8_t out[4]);      /* DNS server in use      */
 
-int  wc_core_temp(int *celsius);                      /* cached, 0 = ok     */
+int  wc_core_temp(int *celsius);
+/* seconds since this station (or, in station role, the AP) connected; -1 unknown */
+int32_t wc_core_sta_uptime(const uint8_t mac[6]);                      /* cached, 0 = ok     */
 /* memory: current values + lowest free seen since boot (sampled every 1 s) */
 int  wc_core_mem(struct wc_mem *cur, uint32_t *heap_min_free, uint32_t *skb_min_free);
 

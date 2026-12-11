@@ -196,6 +196,12 @@ int webcfg_boot_guard(void)
     return 1;
 }
 
+int webcfg_pair_key_mode(void)
+{
+    if (g_wc_store.magic != WC_STORE_MAGIC || g_wc_store.key_mode > WEBCFG_KEY_OFF) return WEBCFG_KEY_PAIR_RESET;
+    return g_wc_store.key_mode;
+}
+
 int webcfg_role_locked(void)
 {
     return g_wc_store.magic == WC_STORE_MAGIC && g_wc_store.role_lock;
@@ -580,6 +586,48 @@ int wc_core_temp(int *celsius)
     return 0;
 }
 
+/* connection time of each associated station, sampled every second */
+static struct { uint8_t mac[6]; uint8_t used; uint32_t since; } s_upt[WC_MAX_STA];
+static uint32_t s_upt_last;
+
+static void upt_poll(void)
+{
+    static struct wc_status st;
+    uint32_t now = wc_plat_now_ms();
+    if (s_upt_last && now - s_upt_last < 1000u) return;
+    s_upt_last = now ? now : 1;
+    memset(&st, 0, sizeof(st));
+    if (wc_plat_status(&st) != 0) return;
+    for (int i = 0; i < WC_MAX_STA; i++) {           /* forget departed stations */
+        if (!s_upt[i].used) continue;
+        int found = 0;
+        for (int j = 0; j < st.sta_cnt && j < WC_MAX_STA; j++)
+            if (st.sta[j].connected && memcmp(st.sta[j].mac, s_upt[i].mac, 6) == 0) found = 1;
+        if (!found) s_upt[i].used = 0;
+    }
+    for (int j = 0; j < st.sta_cnt && j < WC_MAX_STA; j++) {    /* new arrivals */
+        if (!st.sta[j].connected) continue;
+        int k = -1, f = -1;
+        for (int i = 0; i < WC_MAX_STA; i++) {
+            if (s_upt[i].used && memcmp(s_upt[i].mac, st.sta[j].mac, 6) == 0) k = i;
+            else if (!s_upt[i].used && f < 0) f = i;
+        }
+        if (k < 0 && f >= 0) {
+            memcpy(s_upt[f].mac, st.sta[j].mac, 6);
+            s_upt[f].since = now;
+            s_upt[f].used = 1;
+        }
+    }
+}
+
+int32_t wc_core_sta_uptime(const uint8_t mac[6])
+{
+    for (int i = 0; i < WC_MAX_STA; i++)
+        if (s_upt[i].used && memcmp(s_upt[i].mac, mac, 6) == 0)
+            return (int32_t)((wc_plat_now_ms() - s_upt[i].since) / 1000u);
+    return -1;
+}
+
 static struct wc_mem s_mem;
 static uint8_t  s_mem_ok;
 static uint32_t s_mem_last, s_heap_min = 0xffffffffu, s_skb_min = 0xffffffffu;
@@ -773,6 +821,7 @@ void wc_core_task(void *arg)
         }
         temp_poll();
         mem_poll();
+        upt_poll();
         if (s_hist_last == 0 || now - s_hist_last >= WC_HIST_MS) hist_sample();
         wc_http_poll();
         wc_client_poll();
