@@ -15,7 +15,7 @@
 extern "C" {
 #endif
 
-#define WEBCFG_VERSION      "1.2.2"
+#define WEBCFG_VERSION      "1.2.5"
 #define WEBCFG_HTTP_PORT    80
 #define WEBCFG_DISC_PORT    48555   /* node answers discovery requests here  */
 #define WEBCFG_DISC_REPLY   48556   /* requests and replies are sent here    */
@@ -37,6 +37,15 @@ void webcfg_start(void);
 #define WEBCFG_SAFE_TRIES   3
 #define WEBCFG_STABLE_MS    30000u
 int  webcfg_boot_guard(void);
+
+/* Holding the pair button this long erases all settings (main.c, pair key task) */
+#define WEBCFG_RESET_HOLD_MS       15000   /* button also starts pairing   */
+#define WEBCFG_RESET_HOLD_SHORT_MS 10000   /* button only resets            */
+#define WEBCFG_KEY_PAIR_RESET 0            /* stock pairing + long-press reset */
+#define WEBCFG_KEY_RESET      1            /* long-press reset only           */
+#define WEBCFG_KEY_OFF        2            /* button ignored                  */
+int  webcfg_pair_key_mode(void);
+void webcfg_factory_reset_now(void);       /* any task context, does not return */
 
 /* Frame interception, called by the Ethernet bus driver.
  * Return 1 when the frame was addressed to the web configurator and must NOT

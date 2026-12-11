@@ -64,6 +64,7 @@ WC_ASSERT(offsetof(struct wnb_config, ssid) == 0x28, "wnb_config.ssid");
 WC_ASSERT(offsetof(struct wnb_config, key) == 0x48, "wnb_config.key");
 WC_ASSERT(offsetof(struct wnb_config, beacon_int) == 0x1dc, "wnb_config.beacon_int");
 WC_ASSERT(offsetof(struct wnb_config, ack_tmo) == 0x1ea, "wnb_config.ack_tmo");
+WC_ASSERT(offsetof(struct wnb_config, agg_cnt) == 0x1e1, "wnb_config.agg_cnt");
 WC_ASSERT(offsetof(struct wnb_config, country_region) == 0x288, "wnb_config.country_region");
 WC_ASSERT(sizeof(struct wc_store) == WC_STORE_SIZE, "wc_store must be 128 bytes");
 WC_ASSERT(offsetof(struct wireless_nb, bss_list) == 0x11c, "wireless_nb.bss_list");
@@ -215,6 +216,7 @@ int wc_plat_radio_get(struct wc_radio *r)
     r->dtim_period = c->dtim_period;
     r->heartbeat_int = c->heartbeat_int;
     r->ack_tmo = c->ack_tmo;
+    r->agg_cnt = c->agg_cnt;
     r->bss_max_idle = c->bss_max_idle;
     r->ap_hide = c->ap_hide;
     r->roaming = c->roaming;
@@ -265,6 +267,7 @@ int wc_plat_radio_set(const struct wc_radio *r)
     }
     c->bss_bw = r->bss_bw;
     c->pri_chan = r->pri_chan & 7;
+    if (c->pri_chan >= c->bss_bw) c->pri_chan = 0;   /* primary 1 MHz slot inside the channel */
     c->tx_power = r->tx_power & 31;
     c->tx_mcs = r->tx_mcs;
     c->acs_enable = r->acs_enable;
@@ -273,6 +276,7 @@ int wc_plat_radio_set(const struct wc_radio *r)
     c->dtim_period = r->dtim_period;
     c->heartbeat_int = r->heartbeat_int;
     c->ack_tmo = r->ack_tmo;            /* applied by wnb_init_lmac() at boot */
+    c->agg_cnt = r->agg_cnt;            /* idem; 0 leaves the LMAC default */
     c->bss_max_idle = r->bss_max_idle;
     c->ap_hide = r->ap_hide ? 1 : 0;
     c->roaming = r->roaming ? 1 : 0;
@@ -302,6 +306,38 @@ static struct wireless_nb *wnb_get(void)
     return wnb;
 }
 
+/* Per-station rate control state, kept by the LMAC in struct lmac_sta_info.
+ * Its header is not self-contained, so the few bytes used here are read at the
+ * offsets given by the DWARF data of Taixin's official ELF for this library
+ * (v1.6.4.3-38054). The station MAC stored at offset 111 is checked before any
+ * use, so a different layout only hides the values. */
+struct lmac_sta_info;
+struct lmac_sta_info *lmac_sta_get(uint16 aid, uint8 *mac_addr);
+void lmac_sta_put(struct lmac_sta_info *sta);
+#define LSI_ADDR    111
+#define LSI_MCS     169     /* recommended_mcs:4 (low), tx_mcs:4 (high)        */
+#define LSI_BW      171     /* tx_bw:4 (high), tx_bw_instant:4 (low)           */
+#define LSI_SNR     175     /* int8 tx_snr                                     */
+#define LSI_RX      178     /* rx_mcs:4 (high), rx_bw:4 (low)                  */
+
+static void sta_link_info(struct wc_sta_status *o)
+{
+    uint8 mac[6];
+    os_memcpy(mac, o->mac, 6);
+    struct lmac_sta_info *ls = lmac_sta_get(0xffff, mac);
+    if (!ls) return;
+    const uint8 *b = (const uint8 *)ls;
+    if (os_memcmp(b + LSI_ADDR, mac, 6) == 0) {
+        o->tx_mcs = b[LSI_MCS] >> 4;
+        o->tx_bw  = b[LSI_BW] >> 4;
+        o->rx_mcs = b[LSI_RX] >> 4;
+        o->rx_bw  = b[LSI_RX] & 0x0f;
+        o->snr    = (int8)b[LSI_SNR];
+        o->link_ok = 1;
+    }
+    lmac_sta_put(ls);
+}
+
 int wc_plat_status(struct wc_status *st)
 {
     struct wireless_nb *wnb = wnb_get();
@@ -322,6 +358,9 @@ int wc_plat_status(struct wc_status *st)
     st->rx_err = wnb->statistic.rx_err;
     st->tx_drop = wnb->statistic.tx_drop;
     st->rx_drop = wnb->statistic.rx_drop;
+    st->agg_now = -1;
+    if (wnb->ops && wnb->ops->getcfg)
+        st->agg_now = (int16_t)wnb->ops->getcfg(wnb->ops, LMAC_GETCFG_AGGCNT, 0, 0);
 
     uint32 now = os_jiffies();
     int n = 0;
@@ -341,6 +380,7 @@ int wc_plat_status(struct wc_status *st)
         o->evm = s->evm;
         o->ip = s->ipaddr;
         o->last_rx_ms = os_jiffies_to_msecs(DIFF_JIFFIES(s->last_rx, now));
+        sta_link_info(o);
     }
     st->sta_cnt = (uint8_t)n;
     return 0;
@@ -356,6 +396,14 @@ void wc_plat_reboot(void)
 {
     os_sleep_ms(100);
     mcu_reset();
+}
+
+void webcfg_factory_reset_now(void)
+{
+    webcfg_cfg_lock();
+    g_wc_store.magic = 0;              /* the web settings are not exported again */
+    webcfg_cfg_unlock();
+    wc_plat_factory_reset();
 }
 
 void wc_plat_factory_reset(void)

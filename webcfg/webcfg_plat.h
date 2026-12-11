@@ -44,7 +44,8 @@ struct wc_store {
     char     name[WC_NAME_LEN];  /* node name, also DHCP hostname             */
     uint8_t  boot_try;           /* boots that did not reach 30 s (safe mode)  */
     uint8_t  dns[4];             /* 0.0.0.0 = automatic (DHCP, else gateway)   */
-    uint8_t  rsv[WC_STORE_SIZE - 97 - 2];
+    uint8_t  key_mode;           /* pair button: WEBCFG_KEY_PAIR_RESET/_RESET/_OFF */
+    uint8_t  rsv[WC_STORE_SIZE - 98 - 2];
     uint16_t crc;                /* CRC16/MODBUS over all previous bytes      */
 };
 
@@ -72,6 +73,7 @@ struct wc_radio {
     uint16_t dtim_period;
     uint16_t heartbeat_int;              /* ms                              */
     uint16_t ack_tmo;                    /* extra ACK timeout, us (AT+ACKTMO) */
+    uint8_t  agg_cnt;                    /* frames per aggregate, 0 = radio default */
     uint16_t bss_max_idle;               /* s                               */
     uint8_t  ap_hide;
     uint8_t  roaming;
@@ -118,6 +120,10 @@ struct wc_sta_status {
     int8_t   evm;
     uint32_t ip;                         /* network order, 0 if unknown     */
     uint32_t last_rx_ms;                 /* ms since last frame             */
+    uint8_t  link_ok;                    /* fields below are valid          */
+    uint8_t  tx_mcs, tx_bw;              /* rate control: our TX to it      */
+    uint8_t  rx_mcs, rx_bw;              /* last frames received from it    */
+    int8_t   snr;                        /* dB, as seen by the rate control */
 };
 
 struct wc_status {
@@ -131,6 +137,7 @@ struct wc_status {
     uint8_t  sta_cnt;
     struct wc_sta_status sta[WC_MAX_STA];
     uint32_t tot_tx, tot_rx, tx_err, rx_err, tx_drop, rx_drop;
+    int16_t  agg_now;                    /* aggregation in use, -1 unknown  */
 };
 
 /* ---- platform services --------------------------------------------------- */

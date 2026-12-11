@@ -152,6 +152,7 @@ static int api_status(wc_jw *w)
     wc_jw_int(w, "evm", st.evm);
     wc_jw_uint(w, "sta_num", st.sta_num);
     wc_jw_bool(w, "connected", st.state == 6);
+    if (st.agg_now >= 0) wc_jw_int(w, "agg_now", st.agg_now);
     wc_jw_obj_end(w);
 
     int t;
@@ -186,6 +187,15 @@ static int api_status(wc_jw *w)
         wc_jw_int(w, "evm", s->evm);
         wc_jw_ip(w, "ip", ip);
         wc_jw_uint(w, "last_rx_ms", s->last_rx_ms);
+        int32_t up = wc_core_sta_uptime(s->mac);
+        if (up >= 0) wc_jw_uint(w, "uptime_s", (uint32_t)up);
+        if (s->link_ok) {
+            wc_jw_uint(w, "tx_mcs", s->tx_mcs);
+            wc_jw_uint(w, "tx_bw", s->tx_bw);
+            wc_jw_uint(w, "rx_mcs", s->rx_mcs);
+            wc_jw_uint(w, "rx_bw", s->rx_bw);
+            wc_jw_int(w, "snr", s->snr);
+        }
         wc_jw_obj_end(w);
     }
     wc_jw_arr_end(w);
@@ -235,6 +245,7 @@ static int api_config(wc_jw *w)
     wc_jw_uint(w, "dtim", r.dtim_period);
     wc_jw_uint(w, "heartbeat_int", r.heartbeat_int);
     wc_jw_uint(w, "ack_tmo", r.ack_tmo);
+    wc_jw_uint(w, "agg_cnt", r.agg_cnt);
     wc_jw_uint(w, "bss_max_idle", r.bss_max_idle);
     wc_jw_bool(w, "ap_hide", r.ap_hide);
     wc_jw_bool(w, "roaming", r.roaming);
@@ -265,6 +276,7 @@ static int api_config(wc_jw *w)
 
     wc_jw_obj_begin(w, "system");
     wc_jw_bool(w, "role_lock", g_wc_store.role_lock);
+    wc_jw_uint(w, "key_mode", g_wc_store.key_mode);
     wc_jw_bool(w, "pw_default", !g_wc_store.pw_set);
     wc_jw_obj_end(w);
     wc_jw_obj_end(w);
@@ -361,6 +373,7 @@ static int api_radio(const wc_jr *r, wc_jw *w)
     GET_RANGE("dtim", c.dtim_period, 1, 255);
     GET_RANGE("heartbeat_int", c.heartbeat_int, 100, 60000);
     GET_RANGE("ack_tmo", c.ack_tmo, 0, 1000);
+    GET_RANGE("agg_cnt", c.agg_cnt, 0, 64);
     GET_RANGE("bss_max_idle", c.bss_max_idle, 10, 3600);
     GET_BOOL("ap_hide", c.ap_hide);
     GET_BOOL("roaming", c.roaming);
@@ -547,6 +560,12 @@ static int api_system(const wc_jr *r, wc_jw *w)
     if (wc_jr_has(r, "role_lock")) {
         if (wc_jr_bool(r, "role_lock", &b)) return err_reply(w, 400, "role_lock", "boolean expected");
         g_wc_store.role_lock = (uint8_t)b;
+    }
+    if (wc_jr_has(r, "key_mode")) {
+        long v;
+        if (wc_jr_long(r, "key_mode", &v) || v < 0 || v > WEBCFG_KEY_OFF)
+            return err_reply(w, 400, "key_mode", "0, 1 or 2");
+        g_wc_store.key_mode = (uint8_t)v;
     }
     if (wc_core_store_commit() != 0) return err_reply(w, 500, NULL, "saving failed");
     return ok_reply(w, 0);
