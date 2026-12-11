@@ -154,7 +154,14 @@ int wc_plat_status(struct wc_status *st)
         st->sta[i].evm = (int8_t)(-25 + 4 * i);
         st->sta[i].ip = htonl(0xc0a8c8c8 + i);       /* 192.168.200.200+ : longest */
         st->sta[i].last_rx_ms = 4000000000u - i;
+        st->sta[i].link_ok = 1;
+        st->sta[i].tx_mcs = (uint8_t)(i ? 10 : 7);
+        st->sta[i].tx_bw = 8;
+        st->sta[i].rx_mcs = (uint8_t)(i ? 10 : 6);
+        st->sta[i].rx_bw = 8;
+        st->sta[i].snr = (int8_t)(i ? -128 : 31);
     }
+    st->agg_now = s_radio.agg_cnt ? s_radio.agg_cnt : 8;
     static uint32_t tx = 1000, rx = 2000;
     tx += 50 + (uint32_t)(random() % 400); rx += 80 + (uint32_t)(random() % 600);
     st->tot_tx = tx; st->tot_rx = rx;
@@ -288,6 +295,7 @@ static void radio_defaults(void)
     s_radio.dtim_period = 2;
     s_radio.heartbeat_int = 500;
     s_radio.ack_tmo = 0;
+    s_radio.agg_cnt = 0;
     s_radio.bss_max_idle = 300;
     s_radio.max_sta = 8;
     strcpy(s_radio.country, "EU");
