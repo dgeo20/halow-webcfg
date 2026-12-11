@@ -1,42 +1,3 @@
---- a/project/main.c
-+++ b/project/main.c
-@@ -23,6 +23,9 @@
- #include "lib/wnb/libwnb.h"
- #include "lib/xmodem.h"
- #include "lib/atcmd/libatcmd.h"
-+#include "webcfg.h"   /* webcfg: embedded web configurator */
-+
-+extern void webcfg_sdk_init_lock(void);
- 
- 
- #define WNB_SIGNAL_LED1   PA_9
-@@ -558,8 +561,15 @@
-     wnb_load_cfg(&wnbcfg);
-     ASSERT(wnbcfg.max_sta == WNB_STA_COUNT);
- 
-+    /* webcfg: load the web settings (stored with the system config) */
-+    webcfg_sdk_init_lock();
-+    webcfg_early_init();
-+
- #if !defined(IGONOR_ROLE_KEY) && !defined(RESET_REPLACE_ROLE_KEY)
--    if((wnbcfg.role != WNB_STA_ROLE_REPEATER) && (wnbcfg.role != WNB_STA_ROLE_GPMEMB)){
-+    /* webcfg: when "force role" is set in the web UI, the role comes from the
-+     * saved config and the role pin/switch is ignored */
-+    if(!webcfg_role_locked() &&
-+       (wnbcfg.role != WNB_STA_ROLE_REPEATER) && (wnbcfg.role != WNB_STA_ROLE_GPMEMB)){
-         wnbcfg.role = gpio_get_val(WNB_ROLE_KEY) ? WNB_STA_ROLE_MASTER : WNB_STA_ROLE_SLAVE;
-         OS_TASK_INIT("role_key", &wnb_rolekey_task, wnb_role_key_task, 0, OS_TASK_PRIORITY_NORMAL, 512);
-     }
-@@ -574,6 +584,9 @@
-     syscfg_save_def();
-     wnb_connect(1);
- 
-+    /* webcfg: start the embedded web server (own IP, port 80) */
-+    webcfg_start();
-+
- #ifdef UART_P2P_DEV
- void uart_p2p_init(void);
-     uart_p2p_init();
 --- a/project/device.c
 +++ b/project/device.c
 @@ -344,9 +344,18 @@
@@ -58,6 +19,83 @@
  }
  
  #if ERRLOG_SIZE
+--- a/project/main.c
++++ b/project/main.c
+@@ -23,6 +23,9 @@
+ #include "lib/wnb/libwnb.h"
+ #include "lib/xmodem.h"
+ #include "lib/atcmd/libatcmd.h"
++#include "webcfg.h"   /* webcfg: embedded web configurator */
++
++extern void webcfg_sdk_init_lock(void);
+ 
+ 
+ #define WNB_SIGNAL_LED1   PA_9
+@@ -168,18 +171,35 @@
+     defval  = 1;
+     last_val = wnb_pair_key_val();
+ 
++    uint32 press_tick = 0;     /* webcfg: start of the current press, 0 = none */
++    int8   pairing = 0;        /* webcfg: pairing started by this press        */
++    int    mode;               /* webcfg: WEBCFG_KEY_PAIR_RESET / _RESET / _OFF */
++
+     os_printf("key default: %d\r\n", defval);
+     while (1) {
+         os_sleep_ms(100);
+         new_val = wnb_pair_key_val();
++        mode = webcfg_pair_key_mode();
+         if (new_val != last_val) {
+             if (new_val == defval) {
+-                wnb_pairing(0);
++                if (pairing) wnb_pairing(0);
++                pairing = 0;
++                press_tick = 0;
+             } else {
+-                wnb_pairing(1);
++                if (mode == WEBCFG_KEY_PAIR_RESET) { wnb_pairing(1); pairing = 1; }
++                press_tick = (mode == WEBCFG_KEY_OFF) ? 0 : os_jiffies();
+             }
+             last_val = new_val;
+         }
++        /* webcfg: holding the pair button erases the configuration (radio
++         * settings, web settings and password) and reboots: 15 s when the
++         * button also pairs, 10 s when it only resets */
++        if (press_tick && DIFF_JIFFIES(press_tick, os_jiffies()) >
++            (mode == WEBCFG_KEY_RESET ? WEBCFG_RESET_HOLD_SHORT_MS : WEBCFG_RESET_HOLD_MS)) {
++            press_tick = 0;
++            os_printf("pair key held: factory reset\r\n");
++            webcfg_factory_reset_now();
++        }
+     }
+ }
+ #endif
+@@ -558,8 +578,15 @@
+     wnb_load_cfg(&wnbcfg);
+     ASSERT(wnbcfg.max_sta == WNB_STA_COUNT);
+ 
++    /* webcfg: load the web settings (stored with the system config) */
++    webcfg_sdk_init_lock();
++    webcfg_early_init();
++
+ #if !defined(IGONOR_ROLE_KEY) && !defined(RESET_REPLACE_ROLE_KEY)
+-    if((wnbcfg.role != WNB_STA_ROLE_REPEATER) && (wnbcfg.role != WNB_STA_ROLE_GPMEMB)){
++    /* webcfg: when "force role" is set in the web UI, the role comes from the
++     * saved config and the role pin/switch is ignored */
++    if(!webcfg_role_locked() &&
++       (wnbcfg.role != WNB_STA_ROLE_REPEATER) && (wnbcfg.role != WNB_STA_ROLE_GPMEMB)){
+         wnbcfg.role = gpio_get_val(WNB_ROLE_KEY) ? WNB_STA_ROLE_MASTER : WNB_STA_ROLE_SLAVE;
+         OS_TASK_INIT("role_key", &wnb_rolekey_task, wnb_role_key_task, 0, OS_TASK_PRIORITY_NORMAL, 512);
+     }
+@@ -574,6 +601,9 @@
+     syscfg_save_def();
+     wnb_connect(1);
+ 
++    /* webcfg: start the embedded web server (own IP, port 80) */
++    webcfg_start();
++
+ #ifdef UART_P2P_DEV
+ void uart_p2p_init(void);
+     uart_p2p_init();
 --- a/sdk/lib/mac_bus/gmac_bus.c
 +++ b/sdk/lib/mac_bus/gmac_bus.c
 @@ -12,6 +12,7 @@
