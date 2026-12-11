@@ -12,8 +12,12 @@ Wi‑Fi : sans serveur, sans application, sans cloud.
 
 ![Tableau de bord](docs/images/dashboard-fr.png)
 
-> Les captures viennent du banc de test Linux (radio simulée). L'interface passe du
-> français à l'anglais en un clic.
+| Outils : ping, traceroute, scan, bruit | Réglages radio |
+|---|---|
+| ![Outils](docs/images/tools-fr.png) | ![Radio](docs/images/radio-fr.png) |
+
+> Captures de la version 1.2.6 sur le banc de test Linux (radio simulée, valeurs réalistes).
+> L'interface passe du français à l'anglais en un clic.
 
 ---
 

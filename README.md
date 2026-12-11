@@ -9,10 +9,14 @@ ship with a firmware that can only be configured through AT commands or a pairin
 HaLow WebCfg keeps **Taixin's original radio stack unchanged** and adds, **on every node**,
 a web interface in the style of a Wi‑Fi access point: no server, no app, no cloud.
 
-![Dashboard](docs/images/dashboard-fr.png)
+![Dashboard](docs/images/dashboard-en.png)
 
-> Screenshots come from the Linux test bench (simulated radio). The interface
-> switches between French and English with one click.
+| Tools: ping, traceroute, survey, noise | Radio settings |
+|---|---|
+| ![Tools](docs/images/tools-en.png) | ![Radio](docs/images/radio-en.png) |
+
+> Screenshots of version 1.2.6 on the Linux test bench (simulated radio, realistic values).
+> The interface switches between English and French with one click.
 
 ---
 
