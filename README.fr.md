@@ -23,7 +23,7 @@ Wi‑Fi : sans serveur, sans application, sans cloud.
 - Rôle (point d'accès, station, répéteur, membre de groupe), SSID, clé WPA‑PSK, SSID masqué,
   isolation des clients, itinérance, appairage.
 - Liste de canaux ou plage continue, largeur 1/2/4/8 MHz, canal primaire, ACS,
-  puissance, MCS, beacon, DTIM, heartbeat, délai d'inactivité, délai ACK supplémentaire
+  puissance, MCS, agrégation des trames, beacon, DTIM, heartbeat, délai d'inactivité, délai ACK supplémentaire
   pour les longues liaisons (calculé depuis la distance).
 - Réglages multicast pour l'IPTV et la vidéo (MCS, largeur, copies, attente de canal libre,
   conversion en unicast).
@@ -35,6 +35,7 @@ Wi‑Fi : sans serveur, sans application, sans cloud.
 **Supervision**
 - Tableau de bord : jauge de signal, stations, trafic radio, température, RAM ; topologie des liaisons.
 - Historique sur 15 minutes : RSSI, EVM, trames/s, température de la puce.
+- Par station : débit radio (MCS, largeur, débit physique), SNR, durée de connexion.
 - Occupation de la RAM : tas système et file de paquets du pont (valeur actuelle et pic).
 - Découverte des nœuds : tous les ponts équipés de WebCfg sont listés, par le câble et par la radio.
 
@@ -103,6 +104,12 @@ modifiée : le même outil peut ensuite flasher une nouvelle version, ou le firm
 | Journal série | L'adresse s'affiche au démarrage : `webcfg: http://…/` |
 
 Dès qu'un nœud est accessible, la page **Nœuds** donne l'adresse de tous les autres.
+
+**Réinitialisation usine** : *Système → Réinitialisation usine* dans l'interface, ou **bouton
+Pair maintenu 15 s** (un appui court lance toujours l'appairage). Dans *Système → Bouton
+Pair*, le bouton peut aussi servir uniquement à la réinitialisation (maintenu 10 s, sans
+appairage) ou être désactivé. Tout est effacé, mot de
+passe compris ; le nœud revient en DHCP avec `admin` / `admin`.
 
 Les réglages radio sont **enregistrés, puis appliqués par un redémarrage** (environ 10 s).
 Les réglages réseau de l'interface d'administration sont appliqués à chaud.

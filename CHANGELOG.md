@@ -3,6 +3,41 @@
 🇬🇧 All notable changes. Each entry is in English, then in French.
 🇫🇷 Les changements notables. Chaque entrée est en anglais, puis en français.
 
+## 1.2.5 — 2026-12-11
+
+**EN**
+- Radio rate of each station: MCS and width used to send to it (with the matching PHY rate),
+  MCS and width of what it sends, and SNR, read from Taixin's rate control.
+- Frame aggregation setting (Radio → Advanced, same as `AT+AGGCNT` but saved), with the
+  value currently in use.
+
+**FR**
+- Débit radio de chaque station : MCS et largeur utilisés pour lui émettre (avec le débit
+  physique correspondant), MCS et largeur de ce qu'elle émet, et SNR, lus dans le contrôle
+  de débit Taixin.
+- Réglage de l'agrégation des trames (Radio → Avancé, comme `AT+AGGCNT` mais enregistré),
+  avec la valeur en service.
+
+## 1.2.4 — 2026-12-11
+
+**EN** — Pair button function, in System: pairing with factory reset after 15 s (default,
+same as the stock firmware for pairing), factory reset only after 10 s (no pairing), or disabled.
+**FR** — Fonction du bouton Pair, dans Système : appairage avec réinitialisation après 15 s
+(par défaut, appairage comme le firmware d'origine), réinitialisation seulement après 10 s
+(sans appairage), ou désactivé.
+
+## 1.2.3 — 2026-12-10
+
+**EN**
+- Factory reset with the **Pair button held for 15 s** (radio settings, web settings and password).
+- Connection time of each station (or of the link to the AP in station role).
+- The primary 1 MHz channel is kept inside the channel width (an invalid value broke 1 MHz operation).
+
+**FR**
+- Réinitialisation usine en **maintenant le bouton Pair 15 s** (réglages radio, réglages web et mot de passe).
+- Durée de connexion de chaque station (ou de la liaison avec le point d'accès en rôle Station).
+- Le canal primaire 1 MHz reste dans la largeur du canal (une valeur invalide empêchait le 1 MHz de fonctionner).
+
 ## 1.2.2 — 2026-12-10
 
 **EN** — Extra ACK timeout for long links (Radio → Advanced, same as `AT+ACKTMO`), with a

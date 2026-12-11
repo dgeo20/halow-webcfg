@@ -22,7 +22,7 @@ a web interface in the style of a Wi‑Fi access point: no server, no app, no cl
 - Role (access point, station, repeater, group member), SSID, WPA‑PSK key, hidden SSID,
   client isolation, roaming, pairing.
 - Channel list or continuous range, 1/2/4/8 MHz width, primary channel, ACS,
-  TX power, MCS, beacon, DTIM, heartbeat, idle timeout, extra ACK timeout for long links
+  TX power, MCS, frame aggregation, beacon, DTIM, heartbeat, idle timeout, extra ACK timeout for long links
   (computed from the distance).
 - Multicast settings for IPTV / video (MCS, width, extra copies, clear‑channel wait,
   multicast‑to‑unicast).
@@ -33,6 +33,7 @@ a web interface in the style of a Wi‑Fi access point: no server, no app, no cl
 **Monitoring**
 - Dashboard: signal gauge, stations, radio traffic, temperature, RAM; link topology.
 - 15‑minute history: RSSI, EVM, frames/s, chip temperature.
+- Per station: radio rate (MCS, width, PHY rate), SNR, connection time.
 - RAM usage of the system heap and of the bridge packet pool (current and peak).
 - Node discovery: every bridge running WebCfg is listed, through cable and radio.
 
@@ -101,6 +102,11 @@ can later flash a new version, or the original firmware.
 | Serial log | The address is printed at boot: `webcfg: http://…/` |
 
 Once one node is reachable, the **Nodes** page lists all the others.
+
+**Factory reset**: *System → Factory reset* in the interface, or **hold the Pair button for
+15 s** (a short press still starts pairing). In *System → Pair button* the button can
+instead only reset (held 10 s, no pairing) or be disabled. Everything is erased, including the password;
+the node comes back on DHCP with `admin` / `admin`.
 
 Radio settings are **saved, then applied by a reboot** (about 10 s).
 Management network settings are applied live.
